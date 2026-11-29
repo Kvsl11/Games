@@ -1,0 +1,85 @@
+<symbol id="st" viewBox="0 0 200 200">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5ec8f2"/><stop offset="1" stop-color="#c9f0ff"/>
+    </linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1fb5d6"/><stop offset="1" stop-color="#0d8fb8"/>
+    </linearGradient>
+    <linearGradient id="txt" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff7a3d"/><stop offset="1" stop-color="#ff3f6c"/>
+    </linearGradient>
+    <clipPath id="cc"><circle cx="100" cy="100" r="94"/></clipPath>
+  </defs>
+  <g clip-path="url(#cc)">
+    <rect width="200" height="200" fill="url(#sky)"/>
+    <!-- sun -->
+    <g transform="translate(40,44)">
+      <g stroke="#ffc21a" stroke-width="5" stroke-linecap="round">
+        <line x1="0" y1="-34" x2="0" y2="-26"/><line x1="0" y1="34" x2="0" y2="26"/>
+        <line x1="-34" y1="0" x2="-26" y2="0"/><line x1="34" y1="0" x2="26" y2="0"/>
+        <line x1="-24" y1="-24" x2="-18" y2="-18"/><line x1="24" y1="24" x2="18" y2="18"/>
+        <line x1="-24" y1="24" x2="-18" y2="18"/><line x1="24" y1="-24" x2="18" y2="-18"/>
+      </g>
+      <circle r="20" fill="#ffd23f" stroke="#ffb000" stroke-width="2"/>
+      <!-- sunglasses -->
+      <path d="M-15,-4 h12 a1,1 0 0 1 0,0 q0,9 -6,9 q-6,0 -6,-9z M3,-4 h12 q0,9 -6,9 q-6,0 -6,-9z" fill="#2b2d42"/>
+      <line x1="-3" y1="-3" x2="3" y2="-3" stroke="#2b2d42" stroke-width="2"/>
+      <path d="M-7,9 q7,6 14,0" fill="none" stroke="#c2410c" stroke-width="2.2" stroke-linecap="round"/>
+      <circle cx="-13" cy="8" r="2.5" fill="#ff8fa3" opacity=".8"/><circle cx="13" cy="8" r="2.5" fill="#ff8fa3" opacity=".8"/>
+    </g>
+    <!-- clouds -->
+    <g fill="#fff">
+      <g transform="translate(118,26)"><circle r="8"/><circle cx="10" cy="-4" r="10"/><circle cx="21" cy="1" r="7"/><rect x="-8" y="0" width="36" height="8" rx="4"/></g>
+      <g transform="translate(86,56) scale(.6)"><circle r="8"/><circle cx="10" cy="-4" r="10"/><circle cx="21" cy="1" r="7"/><rect x="-8" y="0" width="36" height="8" rx="4"/></g>
+    </g>
+    <!-- birds -->
+    <g fill="none" stroke="#2b5d7a" stroke-width="1.8" stroke-linecap="round">
+      <path d="M150,52 q4,-4 8,0 q4,-4 8,0"/><path d="M165,64 q3,-3 6,0 q3,-3 6,0"/>
+    </g>
+    <!-- sea -->
+    <path d="M0,138 q12,-7 25,0 t25,0 t25,0 t25,0 t25,0 t25,0 t25,0 t25,0 V200 H0z" fill="url(#sea)"/>
+    <path d="M0,146 q12,-5 25,0 t25,0 t25,0 t25,0 t25,0 t25,0 t25,0 t25,0" fill="none" stroke="#fff" stroke-width="2" opacity=".6"/>
+    
+
+    <!-- sand -->
+    <path d="M0,166 q50,-14 100,-4 t100,-2 V200 H0z" fill="#ffe0a3"/>
+    <g fill="#f2c477"><circle cx="30" cy="186" r="1.5"/><circle cx="72" cy="190" r="1.3"/><circle cx="130" cy="192" r="1.5"/><circle cx="110" cy="182" r="1.2"/></g>
+    <!-- palm tree -->
+    <g transform="translate(172,170)">
+      <path d="M0,0 q-4,-30 -14,-56" fill="none" stroke="#a0522d" stroke-width="7" stroke-linecap="round"/>
+      <path d="M0,0 q-4,-30 -14,-56" fill="none" stroke="#c97b47" stroke-width="7" stroke-dasharray="3 5"/>
+      <g fill="#2fbf71" transform="translate(-14,-56)">
+        <path d="M0,0 q-18,-14 -38,-2 q20,-4 38,2z"/>
+        <path d="M0,0 q-14,4 -26,22 q16,-14 26,-22z"/>
+        <path d="M0,0 q18,-16 36,-6 q-18,0 -36,6z"/>
+        <path d="M0,0 q16,4 24,22 q-12,-14 -24,-22z"/>
+        <path d="M0,0 q-4,-18 6,-28 q-4,14 -6,28z"/>
+      </g>
+      <circle cx="-16" cy="-52" r="3.5" fill="#7a4a1e"/><circle cx="-10" cy="-53" r="3.5" fill="#7a4a1e"/>
+    </g>
+    <!-- beach ball -->
+    <g transform="translate(46,176) scale(.9)">
+      <circle r="12" fill="#fff"/>
+      <path d="M0,-12 q-9,12 0,24 a12,12 0 0 1 -12,-12 a12,12 0 0 1 12,-12z" fill="#ff4d6d"/>
+      <path d="M0,-12 q9,12 0,24 a12,12 0 0 0 12,-12 a12,12 0 0 0 -12,-12z" fill="#3a86ff"/>
+      <circle r="12" fill="none" stroke="#2b2d42" stroke-width="1"/>
+      <circle cx="-4" cy="-6" r="2.5" fill="#fff" opacity=".7"/>
+    </g>
+    <!-- ice cream -->
+    <g transform="translate(142,176) rotate(12) scale(.85)">
+      <path d="M-7,0 L0,20 L7,0z" fill="#e9a65b" stroke="#b9772f" stroke-width="1"/>
+      <circle cy="-4" r="7" fill="#ff9fc0"/><circle cy="-12" r="6" fill="#fff3c4"/>
+      <circle cx="0" cy="-18" r="2" fill="#e63946"/>
+    </g>
+  </g>
+  <!-- text -->
+  <g font-family="'Fredoka', sans-serif" text-anchor="middle" paint-order="stroke" stroke-linejoin="round">
+    <text x="100" y="96" font-size="34" font-weight="700" fill="#fff" stroke="#0b6e99" stroke-width="7">Boas</text>
+    <text x="100" y="130" font-size="38" font-weight="700" fill="url(#txt)" stroke="#fff" stroke-width="8">Férias!</text>
+    <text x="100" y="156" font-family="'Pacifico', cursive" font-size="15" fill="#fff" stroke="#0b6e99" stroke-width="4">Com carinho</text>
+    <text x="104" y="190" font-size="17" font-weight="700" fill="#ff7a3d" stroke="#fff" stroke-width="4" letter-spacing="1">2026</text>
+  </g>
+  <circle cx="100" cy="100" r="94" fill="none" stroke="#fff" stroke-width="5"/>
+  <circle cx="100" cy="100" r="97" fill="none" stroke="#0b9fd1" stroke-width="2.5"/>
+</symbol>
