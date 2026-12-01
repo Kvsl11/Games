@@ -118,14 +118,14 @@ func _wav(samples: PackedFloat32Array, rate: int = RATE, loop: bool = false) -> 
 	return w
 
 
-## Trilha curta em lá menor (Am - F - G - E) em loop, estilo arcade assombrado.
+## Trilha curta em ré menor (Dm - Bb - Gm - A) em loop, clima gótico.
 func _gen_music() -> AudioStreamWAV:
-	var step := 60.0 / 132.0 / 4.0
+	var step := 60.0 / 112.0 / 4.0
 	var chords := [
-		[110.0, 220.0, 261.63, 329.63],
-		[87.31, 174.61, 261.63, 349.23],
-		[98.0, 196.0, 246.94, 293.66],
-		[82.41, 164.81, 246.94, 329.63],
+		[73.42, 146.83, 174.61, 220.0],
+		[58.27, 116.54, 146.83, 174.61],
+		[98.0, 196.0, 233.08, 293.66],
+		[110.0, 220.0, 277.18, 329.63],
 	]
 	var arp_order := [1, 2, 3, 2]
 	var total_steps := chords.size() * 16

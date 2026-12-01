@@ -1,26 +1,31 @@
-# Cérebro Express 🧠🥤
+# Taverna Carmesim 🍷🐺🧛
 
-Arcade de sobrevivência para celular feito em **Godot 4**: você comanda o balcão de um fast food
-no meio de um cemitério e precisa alimentar zumbis famintos antes que eles invadam o balcão.
-
-A tela inicial e as personagens foram geradas com IA no **Higgsfield** e recortadas para virar sprites.
-O cenário das filas, os itens e o logo são ilustrações vetoriais renderizadas em PNG.
-Os efeitos sonoros e a música são sintetizados por código.
+Arcade de sobrevivência para celular feito em **Godot 4**, com clima de horror gótico vitoriano.
+Você é a taverneira de uma taverna numa cidade gótica sob a lua de sangue. Monstros famintos
+avançam pelas ruas de pedra e você precisa servir cada um antes que ele invada a taverna.
 
 ![Tela inicial](docs/previa_menu.jpg)
 ![Partida](docs/previa_gameplay.jpg)
 
 ## Como jogar
-- **Toque numa fila** (ou nos números 1–4 à direita) para mover a cozinheira.
-- **CÉREBRO** / **SUCO**: serve o item na fila atual. Cada zumbi mostra o pedido no balão.
-- Acertou: o zumbi vai embora e às vezes **devolve o prato vazio**. Esteja na fila para pegar!
-- Errou o pedido, desperdiçou comida ou deixou prato quebrar: o medidor da **HORDA** sobe.
-  Horda cheia = vários zumbis de uma vez.
+- **Toque numa rua** (ou nos números 1–3 à direita) para mover a taverneira.
+- **SANGUE / CARNE / POÇÃO**: serve o pedido na rua atual. Cada monstro mostra o que quer num balão.
+- Acertou: o monstro vai embora e às vezes **devolve o prato vazio**. Esteja na rua certa para pegar!
+- Errou o pedido: o monstro fica furioso e mais rápido.
+- Erros, desperdício e pratos perdidos enchem o medidor da **HORDA**. Horda cheia = vários monstros de uma vez.
 - Acertos seguidos aumentam o multiplicador de pontos (até x5).
-- Zumbis especiais: **corredor** (rápido, depois de 25 s) e **grandão** (come 2 vezes, depois de 50 s).
-- Se um zumbi chegar ao balcão, o expediente acaba.
+- Se um monstro chegar à taverna, a noite acaba.
 
-Teclado (PC): setas/W-S movem, Z = cérebro, X = suco, Esc = pausa.
+### Monstros
+| Monstro | Aparece | Comportamento |
+|---|---|---|
+| Zumbi | desde o início | lento e constante |
+| Lobisomem | 20 s | muito rápido |
+| Vampiro | 35 s | de vez em quando vira morcegos e avança de repente |
+| Fantasma | 50 s | fica intangível por instantes: o pedido atravessa ele |
+| Bruxa | 65 s | lenta, mas precisa ser servida 2 vezes |
+
+Teclado (PC): setas/W-S movem, Z = sangue, X = carne, C = poção, Esc = pausa.
 
 ## Abrir no Godot do celular (Android)
 1. No celular, baixe o ZIP do repositório (GitHub → botão **Code** → **Download ZIP**).
@@ -30,15 +35,21 @@ Teclado (PC): setas/W-S movem, Z = cérebro, X = suco, Esc = pausa.
 
 Precisa do Godot **4.2 ou superior**.
 
+## Arte e créditos
+- Cenário, tela inicial, personagens e itens gerados com IA no **Higgsfield** (Nano Banana 2);
+  personagens e itens recortados do fundo para virar sprites.
+- Logo e placa da taverna desenhados com as fontes Pirata One e Cinzel (licença OFL, incluída em `assets/fonts/`).
+- Efeitos sonoros e música sintetizados por código.
+
 ## Estrutura
 | Arquivo | Função |
 |---|---|
 | `scripts/main.gd` | Lógica do jogo, telas (menu, como jogar, ajustes, pausa, fim), HUD e controles |
-| `scripts/balance.gd` | **Todos os números de balanceamento**: velocidades, ritmo, pontos, horda |
-| `scripts/draw_util.gd` | Desenho dos zumbis, cozinheira, itens e cenário |
+| `scripts/balance.gd` | **Todos os números de balanceamento**: velocidades, monstros, ritmo, pontos, horda |
+| `scripts/draw_util.gd` | Desenho da interface (painéis, botões, textos) |
 | `scripts/sfx.gd` | Efeitos sonoros e música sintetizados em código |
 | `scripts/save_data.gd` | Recorde e preferências salvos no aparelho |
-| `assets/sprites/` | Cenário, personagens, itens, logo e ilustração da tela inicial |
-| `assets/fonts/` | Fontes Luckiest Guy (Apache 2.0) e Fredoka (OFL), com as licenças |
+| `assets/sprites/` | Cenário, tela inicial, personagens, itens e logo |
+| `assets/fonts/` | Fontes Pirata One e Cinzel com as licenças |
 
 Para deixar o jogo mais fácil ou mais difícil, mexa só em `scripts/balance.gd`.
