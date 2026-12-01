@@ -8,6 +8,27 @@ const DU = preload("res://scripts/draw_util.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 const SaveScript = preload("res://scripts/save_data.gd")
 
+# Arte ilustrada (gerada em alta resolução; personagens em 3x, cenário em 1,5x).
+const TEX_BG = preload("res://assets/sprites/background.png")
+const TEX_LOGO = preload("res://assets/sprites/logo.png")
+const TEX_SPLASH = preload("res://assets/sprites/menu_splash.jpg")
+const TEX_BRAIN = preload("res://assets/sprites/brain.png")
+const TEX_DRINK = preload("res://assets/sprites/drink.png")
+const TEX_PLATE = preload("res://assets/sprites/plate.png")
+# Personagens gerados no Higgsfield (recortados do fundo; 420x390, 3 px por unidade).
+const TEX_COOK = preload("res://assets/sprites/cook.png")
+const TEX_ZOMBIE = [
+	preload("res://assets/sprites/zombie0.png"),
+	preload("res://assets/sprites/zombie1.png"),
+	preload("res://assets/sprites/zombie2.png"),
+]
+const FONT_TITLE_FILE = preload("res://assets/fonts/LuckiestGuy.ttf")
+const FONT_UI_FILE = preload("res://assets/fonts/Fredoka.ttf")
+# Nos PNGs de personagem (420x390), os pés ficam neste pixel:
+const CHAR_FEET := Vector2(210, 378)
+const CHAR_PX := 3.0
+const ZOMBIE_SCALE := 1.0
+
 enum State { MENU, HOWTO, SETTINGS, COUNTDOWN, PLAYING, PAUSED, GAMEOVER }
 
 const COL_TEXT := Color("fff4e6")
@@ -62,6 +83,7 @@ class Fx:
 
 var state := State.MENU
 var font: Font
+var font_title: Font
 var sfx  # sfx.gd
 var save  # save_data.gd
 var rng := RandomNumberGenerator.new()
@@ -101,9 +123,10 @@ var menu_zombies: Array = []
 func _ready() -> void:
 	rng.randomize()
 	var fv := FontVariation.new()
-	fv.base_font = ThemeDB.fallback_font
-	fv.variation_embolden = 0.7
+	fv.base_font = FONT_UI_FILE
+	fv.variation_opentype = {"wght": 600}
 	font = fv
+	font_title = FONT_TITLE_FILE
 	save = SaveScript.new()
 	save.load_data()
 	sfx = SfxScript.new()
@@ -579,9 +602,9 @@ func _buttons() -> Array:
 	match state:
 		State.MENU:
 			return [
-				_btn("play", Rect2(490, 395, 300, 86), "JOGAR", "primary"),
-				_btn("howto", Rect2(400, 505, 230, 62), "COMO JOGAR"),
-				_btn("settings", Rect2(650, 505, 230, 62), "AJUSTES"),
+				_btn("play", Rect2(490, 470, 300, 86), "JOGAR", "primary"),
+				_btn("howto", Rect2(400, 576, 230, 58), "COMO JOGAR"),
+				_btn("settings", Rect2(650, 576, 230, 58), "AJUSTES"),
 			]
 		State.HOWTO:
 			return [_btn("back", Rect2(540, 594, 200, 62), "VOLTAR", "primary")]
@@ -641,37 +664,18 @@ func _draw() -> void:
 
 
 func _draw_scene(in_game: bool) -> void:
-	DU.vgrad(self, Rect2(-20, -20, 1320, 760), Color("150a2b"), Color("2a1446"))
-	for s in stars:
-		var tw := 0.5 + 0.5 * sin(t * 2.0 + s.x)
-		draw_circle(Vector2(s.x, s.y), s.z, Color(1, 1, 1, 0.3 + 0.5 * tw))
-	draw_circle(Vector2(640, 40), 70, Color(0.6, 1.0, 0.9, 0.06))
-	draw_circle(Vector2(640, 40), 46, Color(0.6, 1.0, 0.9, 0.1))
-	draw_circle(Vector2(640, 40), 30, Color("e6fff4"))
-	draw_circle(Vector2(650, 34), 6, Color("c4e8da"))
-	draw_circle(Vector2(630, 48), 4, Color("c4e8da"))
-
-	# filas
-	for lane in B.LANES:
-		var top := B.LANE_TOP + lane * B.LANE_H
-		DU.rrect(self, Rect2(B.LANE_LEFT - 60, top + 12, B.COUNTER_X - B.LANE_LEFT + 60, B.LANE_H - 22), 14.0, Color("372757"))
-		DU.rrect(self, Rect2(B.LANE_LEFT - 60, top + 12, B.COUNTER_X - B.LANE_LEFT + 60, 8), 4.0, Color("47336e"))
-		if in_game and lane == cook_lane:
-			DU.rrect(self, Rect2(B.LANE_LEFT - 60, top + 12, B.COUNTER_X - B.LANE_LEFT + 60, B.LANE_H - 22), 14.0, Color(0.24, 0.9, 0.76, 0.08))
-		var fy := _feet_y(lane) + 6.0
-		var x := B.LANE_LEFT
-		while x < B.COUNTER_X - 30:
-			draw_line(Vector2(x, fy), Vector2(x + 26, fy), Color(1, 1, 1, 0.07), 3.0)
-			x += 52.0
-	for p in puddles:
-		DU.ellipse(self, Vector2(p.x, p.y), p.z, p.z * 0.35, Color(0.45, 1.0, 0.25, 0.16 + 0.06 * sin(t * 3.0 + p.x)))
-		DU.ellipse(self, Vector2(p.x, p.y), p.z * 0.5, p.z * 0.16, Color(0.6, 1.0, 0.4, 0.25))
-	for tb in tombs:
-		DU.tombstone(self, Vector2(tb.x, tb.y), int(tb.z))
-
-	_draw_counter()
+	draw_texture_rect(TEX_BG, Rect2(-8, -8, 1296, 736), false)
+	# névoa animada por cima do chão
+	for i in 4:
+		var fx_x := fmod(t * (12.0 + i * 5.0) + i * 380.0, 1500.0) - 250.0
+		DU.ellipse(self, Vector2(fx_x, 190.0 + i * 120.0), 220, 26, Color(0.8, 0.72, 1.0, 0.05))
+	# brilho pulsante das poças e velas
+	var pulse := 0.5 + 0.5 * sin(t * 2.5)
+	draw_rect(Rect2(-10, 60, B.COUNTER_X, 570), Color(0.48, 1.0, 0.3, 0.015 * pulse))
 
 	if in_game:
+		var lt := B.LANE_TOP + cook_lane * B.LANE_H
+		DU.rrect(self, Rect2(-20, lt + 10, B.COUNTER_X + 20, B.LANE_H - 14), 12.0, Color(0.25, 1.0, 0.82, 0.07 + 0.03 * pulse))
 		for lane in B.LANES:
 			var fy := _feet_y(lane)
 			for p in plates:
@@ -683,100 +687,113 @@ func _draw_scene(in_game: bool) -> void:
 			for f in foods:
 				if f.lane == lane:
 					_draw_food(f, fy)
-		DU.ellipse(self, Vector2(B.COOK_X, cook_y + 2), 20, 6, Color(0, 0, 0, 0.35))
-		draw_set_transform(Vector2(B.COOK_X, cook_y), 0.0, Vector2.ONE)
-		DU.cook(self, t, throw_anim)
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		_draw_cook(Vector2(B.COOK_X, cook_y), 1.08)
 	else:
 		for z in menu_zombies:
 			_draw_zombie(z, Vector2(z.x, _feet_y(z.lane)), false)
 
 
-func _draw_counter() -> void:
-	var top := B.LANE_TOP - 4
-	var bottom := B.LANE_TOP + B.LANES * B.LANE_H + 4
-	draw_rect(Rect2(B.COUNTER_X + 34, top, 1280 - B.COUNTER_X, bottom - top), Color("2b1747"))
-	for i in 6:
-		draw_rect(Rect2(B.COUNTER_X + 60 + i * 36, top + 4, 22, 14), Color(1.0, 0.85, 0.5, 0.25))
-	draw_rect(Rect2(B.COUNTER_X, top, 36, bottom - top), COL_ORANGE)
-	var y := top + 6
-	var row := 0
-	while y < bottom - 10:
-		var off := 0.0 if row % 2 == 0 else 9.0
-		var x := B.COUNTER_X + 3 + off
-		while x < B.COUNTER_X + 30:
-			draw_rect(Rect2(x, y, 7, 7), Color("d97706"))
-			x += 18.0
-		y += 12.0
-		row += 1
-	draw_rect(Rect2(B.COUNTER_X - 4, top, 6, bottom - top), Color("ffcf70"))
-	for lane in B.LANES:
-		var fy := _feet_y(lane)
-		DU.rrect(self, Rect2(B.COUNTER_X - 8, fy - 50, 50, 26), 6.0, Color("b8bcd0"))
-		draw_rect(Rect2(B.COUNTER_X - 2, fy - 44, 38, 4), Color("7d8099"))
-	# toldo
-	for i in 9:
-		var c := COL_RED if i % 2 == 0 else Color("fff4e6")
-		var ax := B.COUNTER_X - 12 + i * 32.0
-		draw_rect(Rect2(ax, 66, 32, 26), c)
-		draw_circle(Vector2(ax + 16, 92), 16, c)
+func _draw_char(tex: Texture2D, feet: Vector2, scale_v: float, flip: bool, rot: float = 0.0, mod: Color = Color.WHITE, squash: float = 0.0) -> void:
+	var sc := scale_v / CHAR_PX
+	var sx := sc * (1.0 + squash)
+	var sy := sc * (1.0 - squash)
+	draw_set_transform(feet, rot, Vector2(-sx if flip else sx, sy))
+	draw_texture(tex, -CHAR_FEET, mod)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _draw_cook(feet: Vector2, scale_v: float) -> void:
+	var bob := sin(t * 3.0) * 1.2
+	var lean := -0.1 * (throw_anim / 0.15) if throw_anim > 0.0 else 0.0
+	_draw_char(TEX_COOK, feet + Vector2(-6.0 * absf(lean) * 10.0, bob), scale_v, false, lean, Color.WHITE, sin(t * 3.0) * 0.01)
+
+
+func _draw_item(kind: int, c: Vector2, size: float) -> void:
+	var tex: Texture2D = TEX_BRAIN if kind == 0 else TEX_DRINK
+	var k := size / 56.0
+	var off := Vector2(28, 28) if kind == 0 else Vector2(28, 38)
+	var sz := tex.get_size() / CHAR_PX * k
+	draw_texture_rect(tex, Rect2(c - off * k, sz), false)
 
 
 func _draw_zombie(z: Zombie, feet: Vector2, show_order: bool = true) -> void:
-	DU.ellipse(self, feet + Vector2(0, 2), 22, 6, Color(0, 0, 0, 0.35))
-	var dir := -1.0 if z.leaving else 1.0
-	var s := 0.92 if z.kind != 2 else 1.0
-	draw_set_transform(feet, 0.0, Vector2(dir * s, s))
-	DU.zombie(self, z.kind, z.anim, z.angry, z.leaving and z.has_plate, z.flash > 0.0)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var speed_anim := 9.0 if z.kind == 1 else 5.5
+	var step := sin(z.anim * speed_anim)
+	var bob := -absf(step) * (5.0 if z.kind == 1 else 3.5)
+	var rot := step * (0.06 if z.kind == 1 else 0.045)
+	var squash := absf(step) * 0.035 - 0.015
+	var mod := Color.WHITE
+	if z.flash > 0.0:
+		mod = Color(1.8, 1.8, 1.8)
+	elif z.angry:
+		mod = Color(1.25, 0.78, 0.78)
+	var sc := ZOMBIE_SCALE * (1.08 if z.kind == 2 else 1.0)
+	DU.ellipse(self, feet + Vector2(0, 1), 26.0 * sc * (1.3 if z.kind == 2 else 1.0), 6.0, Color(0, 0, 0, 0.35))
+	_draw_char(TEX_ZOMBIE[z.kind], feet + Vector2(0, bob), sc, z.leaving, rot, mod, squash)
+	if z.leaving and z.has_plate:
+		# prato vazio nas mãos (o zumbi está virado para a esquerda)
+		var pp := feet + Vector2(-46.0 * sc, -70.0 * sc + bob)
+		draw_texture_rect(TEX_PLATE, Rect2(pp - Vector2(20, 10), Vector2(40, 20)), false)
+	if z.angry and not z.leaving:
+		var a := feet + Vector2(24, -124)
+		for k in 2:
+			var o := Vector2(k * 9, -k * 5)
+			draw_line(a + o, a + o + Vector2(6, -6), COL_RED, 3.0)
+			draw_line(a + o + Vector2(6, 0), a + o + Vector2(0, -6), COL_RED, 3.0)
 	if show_order and not z.leaving:
-		var bp := feet + Vector2(-40, -92)
-		var border := COL_RED if z.angry else Color(1, 1, 1, 0.0)
-		draw_colored_polygon(PackedVector2Array([bp + Vector2(10, 12), bp + Vector2(24, 26), bp + Vector2(18, 10)]), Color(1, 1, 1, 0.92))
-		DU.rrect(self, Rect2(bp - Vector2(21, 19), Vector2(42, 38)), 11.0, Color(1, 1, 1, 0.92))
+		var bp := feet + Vector2(-50, -100)
+		var bubble := Rect2(bp - Vector2(23, 21), Vector2(46, 42))
+		draw_colored_polygon(PackedVector2Array([bp + Vector2(10, 14), bp + Vector2(26, 30), bp + Vector2(19, 11)]), Color("1c0d2e"))
+		DU.rrect(self, bubble.grow(3), 14.0, Color("1c0d2e"))
+		DU.rrect_grad(self, bubble, 12.0, Color("ffffff"), Color("dcd6ee"))
+		draw_colored_polygon(PackedVector2Array([bp + Vector2(11, 12), bp + Vector2(23, 25), bp + Vector2(18, 10)]), Color("e6e1f2"))
 		if z.angry:
-			DU.rrect_outline(self, Rect2(bp - Vector2(21, 19), Vector2(42, 38)), 11.0, border, 3.0)
-		DU.item(self, z.want, bp + Vector2(0, -1), 0.9)
+			DU.rrect_outline(self, bubble.grow(1), 13.0, COL_RED, 3.0)
+		_draw_item(z.want, bp + Vector2(0, -1), 36.0)
 		if z.kind == 2:
 			for i in z.hp:
-				draw_circle(bp + Vector2(-6 + i * 12, 26), 4.5, COL_RED)
+				draw_circle(bp + Vector2(-7 + i * 14, 30), 5.5, Color("1c0d2e"))
+				draw_circle(bp + Vector2(-7 + i * 14, 30), 4.0, COL_RED)
 
 
 func _draw_food(f: Food, fy: float) -> void:
-	var c := Vector2(f.x, fy - 34)
+	var c := Vector2(f.x, fy - 38)
 	for i in 3:
-		draw_line(c + Vector2(22 + i * 10, -4 + i * 4), c + Vector2(40 + i * 14, -4 + i * 4), Color(1, 1, 1, 0.25 - i * 0.07), 2.0)
-	DU.ellipse(self, c + Vector2(0, 10), 20, 6, Color("9aa0b8"))
-	DU.ellipse(self, c + Vector2(0, 9), 16, 4, Color("c8ccdc"))
-	DU.item(self, f.kind, c, 0.95)
+		draw_line(c + Vector2(26 + i * 10, -6 + i * 6), c + Vector2(46 + i * 16, -6 + i * 6), Color(1, 1, 1, 0.3 - i * 0.08), 3.0)
+	DU.ellipse(self, Vector2(c.x, fy - 2), 18, 5, Color(0, 0, 0, 0.3))
+	var k := 1.25
+	draw_texture_rect(TEX_PLATE, Rect2(c + Vector2(-18, 4) * k, Vector2(36, 18) * k), false)
+	_draw_item(f.kind, c, 40.0)
 
 
 func _draw_plate(p: Plate, fy: float) -> void:
-	var c := Vector2(p.x, fy - 26)
-	var rx := 15.0 * (0.75 + 0.25 * absf(cos(p.spin)))
-	DU.ellipse(self, c + Vector2(0, 26), 12, 4, Color(0, 0, 0, 0.3))
-	DU.ellipse(self, c, rx, 6, Color("f4f4fa"))
-	DU.ellipse(self, c, rx * 0.6, 3.5, Color("d8d8e6"))
-	draw_line(c + Vector2(-30, 0), c + Vector2(-18, 0), Color(1, 1, 1, 0.25), 2.0)
+	var c := Vector2(p.x, fy - 30)
+	var w := 36.0 * (0.7 + 0.3 * absf(cos(p.spin)))
+	DU.ellipse(self, Vector2(c.x, fy - 2), 14, 4, Color(0, 0, 0, 0.3))
+	draw_line(c + Vector2(-40, 0), c + Vector2(-22, 0), Color(1, 1, 1, 0.3), 3.0)
+	draw_texture_rect(TEX_PLATE, Rect2(c - Vector2(w * 0.5, 9), Vector2(w, 18)), false)
 
 
 func _draw_hud() -> void:
-	draw_rect(Rect2(-20, -20, 1320, 82), Color(0.03, 0.01, 0.08, 0.6))
-	DU.text(self, font, Vector2(20, 22), "PONTOS", 16, COL_PINK)
-	DU.text(self, font, Vector2(20, 54), "%07d" % score, 32, COL_YELLOW, 6)
-	DU.text(self, font, Vector2(200, 54), "RECORDE %d" % save.best_score, 16, Color(1, 1, 1, 0.6))
-	DU.text_c(self, font, 400, 22, "TEMPO", 16, COL_PINK)
-	DU.text_c(self, font, 400, 54, _fmt_time(time_alive), 32, COL_TEXT, 6)
+	DU.vgrad(self, Rect2(-20, -20, 1320, 86), Color(0.04, 0.01, 0.1, 0.92), Color(0.08, 0.03, 0.16, 0.55))
+	draw_line(Vector2(-20, 66), Vector2(1300, 66), Color(0.24, 0.9, 0.76, 0.35), 2.0)
+	DU.text(self, font, Vector2(22, 22), "PONTOS", 15, COL_PINK)
+	DU.text(self, font_title, Vector2(20, 57), "%07d" % score, 34, COL_YELLOW, 8)
+	DU.text(self, font, Vector2(212, 56), "RECORDE %d" % save.best_score, 15, Color(1, 1, 1, 0.65))
+	DU.text_c(self, font, 420, 22, "TEMPO", 15, COL_PINK)
+	DU.text_c(self, font_title, 420, 57, _fmt_time(time_alive), 34, COL_TEXT, 8)
 	var mult := _multiplier()
-	DU.text_c(self, font, 870, 54, "x%d" % mult, 34, COL_TEAL if mult > 1 else COL_TEXT, 6)
-	DU.text(self, font, Vector2(915, 22), "SEQUÊNCIA %d" % combo, 16, COL_PINK)
+	DU.text_c(self, font_title, 640, 58, "x%d" % mult, 40, COL_TEAL if mult > 1 else COL_TEXT, 9)
+	DU.text(self, font, Vector2(700, 24), "SEQUÊNCIA %d" % combo, 15, COL_PINK)
 	var into := combo % B.COMBO_STEP
 	for i in B.COMBO_STEP:
 		var on := i < into or mult >= B.COMBO_MAX
-		draw_circle(Vector2(925 + i * 18, 42), 6, COL_GREEN if on else Color(1, 1, 1, 0.2))
+		draw_circle(Vector2(710 + i * 20, 44), 7.5, Color("1c0d2e"))
+		draw_circle(Vector2(710 + i * 20, 44), 5.5, COL_GREEN if on else Color(1, 1, 1, 0.18))
 
 	# barra inferior
-	draw_rect(Rect2(-20, 626, 1320, 120), Color(0.03, 0.01, 0.08, 0.65))
+	DU.vgrad(self, Rect2(-20, 624, 1320, 120), Color(0.08, 0.03, 0.16, 0.6), Color(0.04, 0.01, 0.1, 0.95))
+	draw_line(Vector2(-20, 625), Vector2(1300, 625), Color(0.24, 0.9, 0.76, 0.35), 2.0)
 	var hcol := COL_GREEN
 	var hlabel := "CALMA"
 	if horde >= B.HORDE_AGITATED:
@@ -785,65 +802,81 @@ func _draw_hud() -> void:
 	elif horde >= B.HORDE_CALM:
 		hcol = COL_ORANGE
 		hlabel = "AGITADA"
-	DU.text(self, font, Vector2(20, 666), "HORDA", 22, COL_TEXT, 5)
-	draw_circle(Vector2(120, 658), 14, hcol)
-	draw_circle(Vector2(115, 655), 2.5, Color("1d1236"))
-	draw_circle(Vector2(125, 655), 2.5, Color("1d1236"))
-	if horde >= B.HORDE_CALM:
-		draw_line(Vector2(113, 665), Vector2(127, 665), Color("1d1236"), 2.0)
+	DU.text(self, font_title, Vector2(20, 670), "HORDA", 26, COL_TEXT, 7)
+	var face := Vector2(132, 660)
+	draw_circle(face, 17, Color("1c0d2e"))
+	draw_circle(face, 14, hcol)
+	draw_circle(face + Vector2(-5, -3), 2.6, Color("1c0d2e"))
+	draw_circle(face + Vector2(5, -3), 2.6, Color("1c0d2e"))
+	if horde >= B.HORDE_AGITATED:
+		draw_arc(face + Vector2(0, 8), 6, PI + 0.4, TAU - 0.4, 8, Color("1c0d2e"), 2.5)
+	elif horde >= B.HORDE_CALM:
+		draw_line(face + Vector2(-6, 6), face + Vector2(6, 6), Color("1c0d2e"), 2.5)
 	else:
-		draw_arc(Vector2(120, 660), 6, 0.3, PI - 0.3, 8, Color("1d1236"), 2.0)
-	DU.rrect(self, Rect2(146, 646, 380, 24), 12.0, Color(1, 1, 1, 0.12))
-	var fill := 380.0 * clampf(horde / 100.0, 0.0, 1.0)
-	if fill > 24.0:
-		DU.rrect(self, Rect2(146, 646, fill, 24), 12.0, hcol)
-	DU.text(self, font, Vector2(540, 666), "%s %d" % [hlabel, int(horde)], 22, hcol, 5)
-	DU.text(self, font, Vector2(146, 700), "Toque na fila para mover  •  botões para servir", 15, Color(1, 1, 1, 0.55))
+		draw_arc(face + Vector2(0, 2), 6, 0.4, PI - 0.4, 8, Color("1c0d2e"), 2.5)
+	var bar := Rect2(162, 646, 360, 26)
+	DU.rrect(self, bar.grow(3), 15.0, Color("1c0d2e"))
+	DU.rrect(self, bar, 13.0, Color(1, 1, 1, 0.1))
+	var fill := bar.size.x * clampf(horde / 100.0, 0.0, 1.0)
+	if fill > 26.0:
+		DU.rrect_grad(self, Rect2(bar.position, Vector2(fill, bar.size.y)), 13.0, hcol.lightened(0.35), hcol.darkened(0.2))
+		DU.rrect(self, Rect2(bar.position + Vector2(8, 4), Vector2(fill - 16, 6)), 3.0, Color(1, 1, 1, 0.3))
+	DU.text(self, font_title, Vector2(536, 671), "%s %d" % [hlabel, int(horde)], 24, hcol, 7)
+	DU.text(self, font, Vector2(162, 702), "Toque na fila para mover  •  botões para servir", 15, Color(1, 1, 1, 0.55))
 
 
 func _draw_button(b: Dictionary) -> void:
 	var r: Rect2 = b["rect"]
 	var style: String = b["style"]
 	var label: String = b["label"]
-	var face := Color("3b2466")
+	var top := Color("5a3a9a")
+	var bottom := Color("3b2466")
 	var edge := Color("241540")
 	var txt := COL_TEXT
-	var size := 24
+	var size := 26
 	match style:
 		"primary":
-			face = Color("e63946")
-			edge = Color("8f1d2a")
-			size = 30 if r.size.y > 70 else 24
+			top = Color("ff5a6e")
+			bottom = Color("d61f3c")
+			edge = Color("7d1022")
+			size = 38 if r.size.y > 70 else 28
 		"go":
-			face = Color("7cff4f")
-			edge = Color("3a9a22")
+			top = Color("b6ff7a")
+			bottom = Color("4fd12a")
+			edge = Color("2a7a16")
 			txt = Color("14251a")
 		"danger":
-			face = Color("5a1f3a")
-			edge = Color("33101f")
+			top = Color("7a2a50")
+			bottom = Color("4a1530")
+			edge = Color("2a0a1a")
 		"serve0":
-			face = Color("8a2f5c")
-			edge = Color("4d1533")
+			top = Color("ff7ab0")
+			bottom = Color("b8306e")
+			edge = Color("5e1236")
 		"serve1":
-			face = Color("2f7a3c")
-			edge = Color("174a20")
+			top = Color("7cf05a")
+			bottom = Color("2f9a30")
+			edge = Color("15521a")
 		"lane":
 			var active := int(String(b["id"]).substr(4)) == cook_lane
-			face = COL_TEAL if active else Color("3b2466")
-			edge = Color("1e7f6b") if active else Color("241540")
-			txt = Color("102a24") if active else COL_TEXT
-			size = 30
+			top = Color("8cffe6") if active else Color("5a3a9a")
+			bottom = Color("22b89a") if active else Color("3b2466")
+			edge = Color("0f5e4e") if active else Color("241540")
+			txt = Color("0c2a24") if active else COL_TEXT
+			size = 34
+	DU.rrect(self, Rect2(r.position + Vector2(-3, -3), r.size + Vector2(6, 12)), 19.0, Color("1c0d2e"))
 	DU.rrect(self, Rect2(r.position + Vector2(0, 6), r.size), 16.0, edge)
-	DU.rrect(self, r, 16.0, face)
-	DU.rrect(self, Rect2(r.position + Vector2(6, 4), Vector2(r.size.x - 12, r.size.y * 0.35)), 10.0, Color(1, 1, 1, 0.1))
-	var cy := r.position.y + r.size.y * 0.5 + size * 0.36
+	DU.rrect_grad(self, r, 16.0, top, bottom)
+	DU.rrect(self, Rect2(r.position + Vector2(8, 5), Vector2(r.size.x - 16, r.size.y * 0.3)), 10.0, Color(1, 1, 1, 0.22))
+	var cy := r.position.y + r.size.y * 0.5 + size * 0.38
 	if style == "serve0" or style == "serve1":
 		var kind := 0 if style == "serve0" else 1
-		DU.item(self, kind, r.position + Vector2(42, r.size.y * 0.5 + 2), 1.4)
-		DU.text(self, font, Vector2(r.position.x + 80, cy), label, 28, COL_TEXT, 5)
-		DU.text(self, font, Vector2(r.position.x + r.size.x - 34, r.position.y + 22), "Z" if kind == 0 else "X", 14, Color(1, 1, 1, 0.4))
+		_draw_item(kind, r.position + Vector2(46, r.size.y * 0.5 + 1), 54.0)
+		DU.text(self, font_title, Vector2(r.position.x + 86, cy + 2), label, 30, COL_TEXT, 8)
+		DU.text(self, font, Vector2(r.position.x + r.size.x - 30, r.position.y + 24), "Z" if kind == 0 else "X", 14, Color(1, 1, 1, 0.45))
 	else:
-		DU.text_c(self, font, r.get_center().x, cy, label, size, txt, 0)
+		var oc := Color("1c0d2e") if style != "go" and style != "lane" else Color(0, 0, 0, 0)
+		DU.text_c(self, font_title, r.get_center().x, cy + 2, label, size, txt, 7 if oc.a > 0 else 0, oc)
 
 
 func _draw_fx() -> void:
@@ -851,37 +884,36 @@ func _draw_fx() -> void:
 		var a := clampf(f.life / f.max_life, 0.0, 1.0)
 		var c := Color(f.color, a)
 		if f.text != "":
-			DU.text_c(self, font, f.pos.x, f.pos.y, f.text, int(f.size), c, 6, Color(0.08, 0.03, 0.14, a))
+			DU.text_c(self, font_title, f.pos.x, f.pos.y, f.text, int(f.size), c, 8, Color(0.08, 0.03, 0.14, a))
 		else:
 			draw_circle(f.pos, f.size, c)
 
 
 func _draw_panel(r: Rect2) -> void:
 	draw_rect(Rect2(-20, -20, 1320, 760), Color(0.05, 0.02, 0.1, 0.62))
-	DU.rrect(self, Rect2(r.position + Vector2(0, 8), r.size), 22.0, Color(0, 0, 0, 0.4))
-	DU.rrect(self, r, 22.0, COL_PANEL)
-	DU.rrect_outline(self, r, 22.0, COL_TEAL, 3.0)
+	DU.rrect(self, Rect2(r.position + Vector2(-4, -4), r.size + Vector2(8, 16)), 26.0, Color("1c0d2e"))
+	DU.rrect_grad(self, r, 22.0, Color("2e1b55"), Color("170c2e"))
+	DU.rrect_outline(self, r.grow(-6), 18.0, Color(0.24, 0.9, 0.76, 0.6), 2.5)
 
 
 func _draw_menu() -> void:
-	draw_rect(Rect2(-20, -20, 1320, 760), Color(0.05, 0.02, 0.1, 0.45))
-	var wob := sin(t * 2.0) * 4.0
-	DU.brain(self, Vector2(640, 125 + wob), 2.6)
-	DU.text_c(self, font, 640, 255, "CÉREBRO", 104, COL_GREEN, 18, Color("220b33"))
-	for i in 7:
-		var dx := -230.0 + i * 76.0
-		var drop := 10.0 + 8.0 * absf(sin(t * 1.5 + i))
-		DU.ellipse(self, Vector2(640 + dx, 262 + drop * 0.5), 6, drop * 0.6, COL_GREEN)
-	DU.text_c(self, font, 640, 335, "EXPRESS", 66, COL_PINK, 14, Color("220b33"))
-	DU.text_c(self, font, 640, 372, "O fast food mais faminto do apocalipse", 20, COL_TEXT, 5)
-	DU.text_c(self, font, 640, 610, "Recorde: %d pontos  •  Maior tempo: %s" % [save.best_score, _fmt_time(save.best_time)], 20, COL_YELLOW, 5)
-	DU.text_c(self, font, 640, 700, "Teclado: Enter para jogar", 14, Color(1, 1, 1, 0.4))
+	# ilustração da tela inicial (gerada no Higgsfield) com leve movimento de câmera
+	var drift := Vector2(sin(t * 0.25) * 10.0, cos(t * 0.2) * 6.0)
+	draw_texture_rect(TEX_SPLASH, Rect2(Vector2(-30, -20) + drift, Vector2(1340, 760)), false)
+	DU.vgrad(self, Rect2(-20, -20, 1320, 300), Color(0.04, 0.01, 0.1, 0.55), Color(0.04, 0.01, 0.1, 0.0))
+	DU.vgrad(self, Rect2(-20, 560, 1320, 180), Color(0.04, 0.01, 0.1, 0.0), Color(0.04, 0.01, 0.1, 0.8))
+	var wob := sin(t * 2.0)
+	var lsz := TEX_LOGO.get_size() * 0.72
+	draw_texture_rect(TEX_LOGO, Rect2(Vector2(640 - lsz.x * 0.5, 4 + wob * 4.0), lsz), false)
+	DU.text_c(self, font, 640, 270, "O fast food mais faminto do apocalipse", 22, COL_TEXT, 7)
+	DU.text_c(self, font, 640, 664, "Recorde: %d pontos  •  Maior tempo: %s" % [save.best_score, _fmt_time(save.best_time)], 20, COL_YELLOW, 7)
+	DU.text_c(self, font, 640, 704, "Teclado: Enter para jogar", 14, Color(1, 1, 1, 0.5))
 
 
 func _draw_howto() -> void:
 	var r := Rect2(180, 60, 920, 620)
 	_draw_panel(r)
-	DU.text_c(self, font, 640, 120, "COMO JOGAR", 44, COL_YELLOW, 8)
+	DU.text_c(self, font_title, 640, 124, "COMO JOGAR", 48, COL_YELLOW, 10)
 	var lines := [
 		["Zumbis famintos avançam pelas 4 filas até o seu balcão.", COL_TEXT],
 		["Toque numa fila (ou nos números 1-4) para se mover.", COL_TEXT],
@@ -899,39 +931,39 @@ func _draw_howto() -> void:
 	for l in lines:
 		DU.text(self, font, Vector2(230, y), String(l[0]), 21, l[1])
 		y += 37.0
-	DU.brain(self, Vector2(330, 280), 1.4)
-	DU.text(self, font, Vector2(360, 288), "CÉREBRO", 22, DU.BRAIN)
-	DU.drink(self, Vector2(540, 280), 1.4)
-	DU.text(self, font, Vector2(570, 288), "SUCO VERDE", 22, DU.DRINK)
-	DU.text(self, font, Vector2(760, 288), "Grandão: come 2x", 18, Color(1, 1, 1, 0.7))
+	_draw_item(0, Vector2(330, 278), 44.0)
+	DU.text(self, font_title, Vector2(362, 290), "CÉREBRO", 24, DU.BRAIN, 6)
+	_draw_item(1, Vector2(560, 278), 44.0)
+	DU.text(self, font_title, Vector2(592, 290), "SUCO VERDE", 24, DU.DRINK, 6)
+	DU.text(self, font, Vector2(800, 288), "Grandão: come 2x", 18, Color(1, 1, 1, 0.7))
 
 
 func _draw_settings() -> void:
 	_draw_panel(Rect2(380, 110, 520, 520))
-	DU.text_c(self, font, 640, 180, "AJUSTES", 44, COL_YELLOW, 8)
+	DU.text_c(self, font_title, 640, 184, "AJUSTES", 48, COL_YELLOW, 10)
 
 
 func _draw_countdown() -> void:
 	var c := ceili(countdown)
 	var label := str(c) if c > 0 else "JÁ!"
 	var frac := countdown - floorf(countdown)
-	var size := int(110 + 50 * frac)
-	DU.text_c(self, font, 640, 380, label, size, COL_GREEN, 16, Color("220b33"))
-	DU.text_c(self, font, 640, 450, "O turno começou. A fome também.", 26, COL_YELLOW, 6)
+	var size := int(120 + 60 * frac)
+	DU.text_c(self, font_title, 640, 390, label, size, COL_GREEN, 22, Color("1c0d2e"))
+	DU.text_c(self, font_title, 640, 460, "O turno começou. A fome também.", 30, COL_YELLOW, 9)
 
 
 func _draw_overlay(title: String, sub: String) -> void:
 	_draw_panel(Rect2(390, 180, 500, 340))
-	DU.text_c(self, font, 640, 250, title, 48, COL_YELLOW, 8)
-	DU.text_c(self, font, 640, 295, sub, 20, COL_TEXT)
+	DU.text_c(self, font_title, 640, 256, title, 52, COL_YELLOW, 10)
+	DU.text_c(self, font, 640, 298, sub, 20, COL_TEXT)
 
 
 func _draw_gameover() -> void:
 	var r := Rect2(340, 100, 600, 520)
 	_draw_panel(r)
-	DU.text_c(self, font, 640, 165, "FIM DO EXPEDIENTE", 46, COL_YELLOW, 8)
-	DU.text_c(self, font, 640, 200, "O atendimento acabou.", 20, COL_TEXT)
-	DU.text_c(self, font, 640, 228, lose_reason, 19, COL_PINK)
+	DU.text_c(self, font_title, 640, 170, "FIM DO EXPEDIENTE", 46, COL_YELLOW, 10)
+	DU.text_c(self, font, 640, 204, "O atendimento acabou.", 20, COL_TEXT)
+	DU.text_c(self, font, 640, 232, lose_reason, 19, COL_PINK)
 	var stats := [
 		["Pontuação", str(score), COL_YELLOW],
 		["Tempo", _fmt_time(time_alive), COL_TEXT],
@@ -945,10 +977,10 @@ func _draw_gameover() -> void:
 		var cy := 300.0 + (i / 3) * 95.0
 		var s: Array = stats[i]
 		DU.text_c(self, font, cx, cy, String(s[0]), 17, Color(1, 1, 1, 0.65))
-		DU.text_c(self, font, cx, cy + 40, String(s[1]), 34, s[2], 5)
+		DU.text_c(self, font_title, cx, cy + 42, String(s[1]), 36, s[2], 8)
 	if new_record:
 		var pulse := 0.6 + 0.4 * sin(t * 6.0)
-		DU.text_c(self, font, 640, 500, "NOVO RECORDE!", 28, Color(COL_GREEN, pulse), 6)
+		DU.text_c(self, font_title, 640, 502, "NOVO RECORDE!", 30, Color(COL_GREEN, pulse), 8)
 
 
 func _fmt_time(sec: float) -> String:

@@ -3,7 +3,12 @@
 Arcade de sobrevivência para celular feito em **Godot 4**: você comanda o balcão de um fast food
 no meio de um cemitério e precisa alimentar zumbis famintos antes que eles invadam o balcão.
 
-Toda a arte e todo o som são gerados por código: o projeto não tem nenhuma imagem ou áudio externo.
+A tela inicial e as personagens foram geradas com IA no **Higgsfield** e recortadas para virar sprites.
+O cenário das filas, os itens e o logo são ilustrações vetoriais renderizadas em PNG.
+Os efeitos sonoros e a música são sintetizados por código.
+
+![Tela inicial](docs/previa_menu.jpg)
+![Partida](docs/previa_gameplay.jpg)
 
 ## Como jogar
 - **Toque numa fila** (ou nos números 1–4 à direita) para mover a cozinheira.
@@ -33,5 +38,7 @@ Precisa do Godot **4.2 ou superior**.
 | `scripts/draw_util.gd` | Desenho dos zumbis, cozinheira, itens e cenário |
 | `scripts/sfx.gd` | Efeitos sonoros e música sintetizados em código |
 | `scripts/save_data.gd` | Recorde e preferências salvos no aparelho |
+| `assets/sprites/` | Cenário, personagens, itens, logo e ilustração da tela inicial |
+| `assets/fonts/` | Fontes Luckiest Guy (Apache 2.0) e Fredoka (OFL), com as licenças |
 
 Para deixar o jogo mais fácil ou mais difícil, mexa só em `scripts/balance.gd`.
