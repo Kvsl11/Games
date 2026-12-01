@@ -14,12 +14,15 @@ ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 RAW = os.path.join(HERE, 'raw')
 ASSETS = os.path.join(ROOT, 'assets')
 MODEL = os.environ.get('ART_MODEL', 'gemini-3-pro-image')
+OFFLINE = False  # --offline: só processa imagens que já estão em raw/ (ex.: geradas no app do Gemini)
 
 
 def gen(name, prompt, aspect='1:1', refs=(), size='2K'):
     out = os.path.join(RAW, name + '.png')
     if os.path.exists(out):
         return out
+    if OFFLINE:
+        return None
     pf = os.path.join(RAW, name + '.txt')
     open(pf, 'w', encoding='utf-8').write(prompt)
     cmd = [sys.executable, '-I', os.path.join(HERE, 'gen.py'), pf, out, '--model', MODEL, '--aspect', aspect, '--size', size]
@@ -35,17 +38,25 @@ def gen(name, prompt, aspect='1:1', refs=(), size='2K'):
 
 def character(cid, desc, attack):
     walk = gen(cid + '_walk', C.WALK.format(camera=C.CAMERA, style=C.STYLE, bg=C.BG, desc=desc))
+    if walk is None:
+        return
     P.normalize_sheet(walk, os.path.join(ASSETS, 'chars', cid + '_walk.png'))
+    print('ok', cid + '_walk')
     if attack:
         act = gen(cid + '_act', C.ACT.format(camera=C.CAMERA, style=C.STYLE, bg=C.BG, attack=attack), refs=[walk])
-        P.normalize_sheet(act, os.path.join(ASSETS, 'chars', cid + '_act.png'), standing_rows=(0, 1))
+        if act is not None:
+            P.normalize_sheet(act, os.path.join(ASSETS, 'chars', cid + '_act.png'), standing_rows=(0, 1))
+            print('ok', cid + '_act')
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('groups', nargs='*')
     ap.add_argument('--only', default='')
+    ap.add_argument('--offline', action='store_true')
     a = ap.parse_args()
+    global OFFLINE
+    OFFLINE = a.offline
     groups = a.groups or ['players', 'enemies', 'npcs', 'props', 'ground', 'ui']
     only = set(filter(None, a.only.split(',')))
     for d in ['chars', 'props', 'ground', 'ui']:
@@ -69,16 +80,22 @@ def main():
             if ok(name):
                 raw = gen(name, C.PROPS.format(camera=C.CAMERA, style=C.STYLE, bg=C.BG, cols=cols, rows=rows, desc=desc),
                           aspect='1:1' if cols == rows else '4:3')
-                P.slice_props(raw, cols, rows, names, os.path.join(ASSETS, 'props'))
+                if raw:
+                    P.slice_props(raw, cols, rows, names, os.path.join(ASSETS, 'props'))
+                    print('ok', name)
     if 'ground' in groups:
         for name, names, desc in C.GROUND_SHEETS:
             if ok(name):
                 raw = gen(name, C.GROUND.format(style=C.STYLE, desc=desc))
-                P.split_ground(raw, names, os.path.join(ASSETS, 'ground'))
+                if raw:
+                    P.split_ground(raw, names, os.path.join(ASSETS, 'ground'))
+                    print('ok', name)
     if 'ui' in groups:
         for name, (aspect, prompt) in C.UI.items():
             if ok(name):
                 raw = gen('ui_' + name, prompt, aspect=aspect)
+                if not raw:
+                    continue
                 Image.open(raw).convert('RGB').resize((1600, 900), Image.LANCZOS).save(
                     os.path.join(ASSETS, 'ui', name + '.jpg'), quality=90)
     print('pronto')
