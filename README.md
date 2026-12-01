@@ -1,55 +1,55 @@
-# Taverna Carmesim 🍷🐺🧛
+# Noite Escarlate 🦇🐺🧛
 
-Arcade de sobrevivência para celular feito em **Godot 4**, com clima de horror gótico vitoriano.
-Você é a taverneira de uma taverna numa cidade gótica sob a lua de sangue. Monstros famintos
-avançam pelas ruas de pedra e você precisa servir cada um antes que ele invada a taverna.
+RPG de ação gótico em **mundo aberto** para celular, feito em **Godot 4** (visão de cima).
+Crie seu caçador e enfrente vampiros, lobisomens, zumbis e bruxas na cidade amaldiçoada de **Velmora**.
 
-![Tela inicial](docs/previa_menu.jpg)
-![Partida](docs/previa_gameplay.jpg)
+> Status: motor do jogo pronto; a arte (personagens, cenário, objetos e telas) é gerada pelo pipeline em
+> `tools/art/` com o Nano Banana. Sem a arte, o jogo roda com silhuetas simples no lugar dos sprites.
 
-## Como jogar
-- **Toque numa rua** (ou nos números 1–3 à direita) para mover a taverneira.
-- **SANGUE / CARNE / POÇÃO**: serve o pedido na rua atual. Cada monstro mostra o que quer num balão.
-- Acertou: o monstro vai embora e às vezes **devolve o prato vazio**. Esteja na rua certa para pegar!
-- Errou o pedido: o monstro fica furioso e mais rápido.
-- Erros, desperdício e pratos perdidos enchem o medidor da **HORDA**. Horda cheia = vários monstros de uma vez.
-- Acertos seguidos aumentam o multiplicador de pontos (até x5).
-- Se um monstro chegar à taverna, a noite acaba.
+## O que tem
+- **Criação de personagem**: 3 classes (Caçador, Duelista, Ocultista), corpo masculino/feminino, tom de pele,
+  cor do cabelo e cor do casaco (as cores são trocadas por shader, mantendo o sombreamento da arte).
+- **Mundo aberto**: Praça da Lamparina, Bairro Velho, Cemitério, Catedral Profanada, Mansão Escarlate e Floresta Uivante.
+- **Combate**: ataque, esquiva com invulnerabilidade, estamina, frascos de sangue, recuperar vida contra-atacando logo
+  após levar dano, e a habilidade especial da classe (pistola, investida ou chama arcana).
+- **Inimigos** com animação de andar, atacar, levar dano e morrer:
+  zumbis (homem e mulher), lobisomem, bruxa anciã, bruxa jovem e seis vampiros
+  (nobre, vampira, noiva, ancião, colosso e servo).
+- **Chefes**: Lobisomem Alfa e Condessa Escarlate.
+- **4 missões** dadas pela Sacerdotisa na praça.
+- **Lamparinas**: descansar, subir de nível (Vigor, Resistência, Força) e viajar.
+- **Morte**: seus ecos de sangue ficam onde você caiu; volte para recuperá-los.
+- **Cenário vivo**: noite com luzes de lampiões e velas tremulando, chuva, névoa, relâmpagos, árvores ao vento,
+  morcegos e corvos.
 
-### Monstros
-| Monstro | Aparece | Comportamento |
-|---|---|---|
-| Zumbi | desde o início | lento e constante |
-| Lobisomem | 20 s | muito rápido |
-| Vampiro | 35 s | de vez em quando vira morcegos e avança de repente |
-| Fantasma | 50 s | fica intangível por instantes: o pedido atravessa ele |
-| Bruxa | 65 s | lenta, mas precisa ser servida 2 vezes |
-
-Teclado (PC): setas/W-S movem, Z = sangue, X = carne, C = poção, Esc = pausa.
+## Controles
+- **Celular**: arraste no lado esquerdo para andar; botões Atacar, Esquivar, Especial e Frasco à direita;
+  Interagir aparece perto de lamparinas, da Sacerdotisa e dos seus ecos.
+- **Teclado**: WASD/setas, J atacar, K/Espaço esquivar, L especial, H/Q frasco, E interagir, Esc pausa.
 
 ## Abrir no Godot do celular (Android)
-1. No celular, baixe o ZIP do repositório (GitHub → botão **Code** → **Download ZIP**).
-2. Extraia o ZIP (por exemplo com o app *Arquivos*) numa pasta como `Documentos/`.
-3. Abra o **Godot Editor** → **Importar** → navegue até a pasta extraída → selecione `project.godot`.
-4. Toque em **Importar e editar** e depois no botão ▶ (Executar) no canto superior.
+1. Baixe o ZIP do repositório (GitHub → **Code** → **Download ZIP**) e extraia.
+2. No **Godot Editor** → **Importar** → selecione `project.godot` → **Importar e editar** → ▶.
 
 Precisa do Godot **4.2 ou superior**.
 
-## Arte e créditos
-- Cenário, tela inicial, personagens e itens gerados com IA no **Higgsfield** (Nano Banana 2);
-  personagens e itens recortados do fundo para virar sprites.
-- Logo e placa da taverna desenhados com as fontes Pirata One e Cinzel (licença OFL, incluída em `assets/fonts/`).
-- Efeitos sonoros e música sintetizados por código.
+## Gerar a arte
+```
+cd tools/art
+GEMINI_API_KEY=... python3 make_art.py            # tudo
+GEMINI_API_KEY=... python3 make_art.py enemies    # só um grupo
+```
+Requer `pillow`, `numpy` e `scipy`. O catálogo de prompts fica em `tools/art/catalog.py`.
 
 ## Estrutura
 | Arquivo | Função |
 |---|---|
-| `scripts/main.gd` | Lógica do jogo, telas (menu, como jogar, ajustes, pausa, fim), HUD e controles |
-| `scripts/balance.gd` | **Todos os números de balanceamento**: velocidades, monstros, ritmo, pontos, horda |
-| `scripts/draw_util.gd` | Desenho da interface (painéis, botões, textos) |
-| `scripts/sfx.gd` | Efeitos sonoros e música sintetizados em código |
-| `scripts/save_data.gd` | Recorde e preferências salvos no aparelho |
-| `assets/sprites/` | Cenário, tela inicial, personagens, itens e logo |
-| `assets/fonts/` | Fontes Pirata One e Cinzel com as licenças |
-
-Para deixar o jogo mais fácil ou mais difícil, mexa só em `scripts/balance.gd`.
+| `scripts/rpg/main.gd` | Raiz: título, criação de personagem e mundo |
+| `scripts/rpg/game_state.gd` | Estado global (autoload `G`): personagem, progresso, missões, salvamento |
+| `scripts/rpg/data.gd` | **Balanceamento**: classes, inimigos, missões, mapa |
+| `scripts/rpg/world.gd` | Mundo aberto, inimigos, luzes da noite, missões, morte e descanso |
+| `scripts/rpg/player.gd` / `enemy.gd` / `actor.gd` | Jogador, IA dos inimigos e animação por folhas de sprite |
+| `scripts/rpg/hud.gd` | HUD, controles de toque, minimapa e menus |
+| `scripts/rpg/fx.gd` / `weather.gd` | Efeitos de combate e clima |
+| `shaders/` | Troca de cores da customização, noite com luzes, balanço ao vento |
+| `tools/art/` | Pipeline de geração e processamento da arte |

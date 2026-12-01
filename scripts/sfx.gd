@@ -23,24 +23,44 @@ func _ready() -> void:
 	_music_player.volume_db = -15.0
 	add_child(_music_player)
 
-	_streams["throw"] = _wav(_sweep(700.0, 1100.0, 0.07, 1, 0.22))
-	_streams["move"] = _wav(_sweep(440.0, 560.0, 0.035, 1, 0.12))
-	_streams["click"] = _wav(_sweep(900.0, 900.0, 0.03, 1, 0.18))
-	var serve := _sweep(660.0, 660.0, 0.06, 1, 0.22)
-	serve.append_array(_sweep(990.0, 990.0, 0.1, 1, 0.22))
-	_streams["serve"] = _wav(serve)
-	_streams["wrong"] = _wav(_sweep(190.0, 110.0, 0.28, 2, 0.35))
-	var catch_snd := _sweep(1320.0, 1320.0, 0.05, 0, 0.4)
-	catch_snd.append_array(_sweep(1760.0, 1760.0, 0.14, 0, 0.4))
-	_streams["catch"] = _wav(catch_snd)
-	_streams["crash"] = _wav(_sweep(0.0, 0.0, 0.3, 3, 0.45))
-	_streams["waste"] = _wav(_sweep(300.0, 200.0, 0.15, 1, 0.18))
-	_streams["gameover"] = _wav(_sweep(440.0, 90.0, 0.9, 2, 0.35))
-	var burst := _sweep(0.0, 0.0, 0.25, 3, 0.4)
-	burst.append_array(_sweep(120.0, 60.0, 0.4, 2, 0.4))
-	_streams["burst"] = _wav(burst)
-	_streams["tick"] = _wav(_sweep(520.0, 520.0, 0.12, 0, 0.4))
-	_streams["go"] = _wav(_sweep(1040.0, 1040.0, 0.3, 0, 0.4))
+	var hit := _noise(0.09, 0.5, 0.35)
+	hit.append_array(_sweep(120.0, 60.0, 0.12, 0, 0.5))
+	_streams["hit"] = _wav(hit)
+	_streams["swing"] = _wav(_noise(0.13, 0.28, 0.75))
+	_streams["dodge"] = _wav(_noise(0.2, 0.22, 0.85))
+	_streams["hurt"] = _wav(_sweep(240.0, 90.0, 0.22, 2, 0.32))
+	_streams["shot"] = _wav(_noise(0.18, 0.6, 0.25))
+	_streams["magic"] = _wav(_sweep(300.0, 900.0, 0.3, 0, 0.3))
+	_streams["lunge"] = _wav(_sweep(110.0, 70.0, 0.35, 2, 0.35))
+	_streams["blink"] = _wav(_sweep(1200.0, 200.0, 0.18, 0, 0.25))
+	var howl := _sweep(260.0, 520.0, 0.5, 2, 0.25)
+	howl.append_array(_sweep(520.0, 380.0, 0.8, 2, 0.25))
+	_streams["howl"] = _wav(howl)
+	_streams["death"] = _wav(_noise(0.4, 0.35, 0.15))
+	var bell := _sweep(110.0, 105.0, 1.6, 0, 0.5)
+	_streams["player_death"] = _wav(bell)
+	var chime := _sweep(660.0, 660.0, 0.15, 0, 0.3)
+	chime.append_array(_sweep(990.0, 990.0, 0.4, 0, 0.3))
+	_streams["lamp"] = _wav(chime)
+	_streams["heal"] = _wav(_sweep(400.0, 800.0, 0.35, 0, 0.3))
+	var sparkle := PackedFloat32Array()
+	for f in [880.0, 1175.0, 1568.0]:
+		sparkle.append_array(_sweep(f, f, 0.08, 0, 0.25))
+	_streams["echoes"] = _wav(sparkle)
+	var arp := PackedFloat32Array()
+	for f in [293.66, 349.23, 440.0, 587.33]:
+		arp.append_array(_sweep(f, f, 0.12, 1, 0.18))
+	_streams["levelup"] = _wav(arp)
+	_streams["victory"] = _wav(arp)
+	var quest := _sweep(440.0, 440.0, 0.15, 0, 0.3)
+	quest.append_array(_sweep(660.0, 660.0, 0.35, 0, 0.3))
+	_streams["quest"] = _wav(quest)
+	var drum := PackedFloat32Array()
+	for i in 3:
+		drum.append_array(_sweep(90.0, 40.0, 0.3, 0, 0.6))
+	_streams["boss"] = _wav(drum)
+	_streams["thunder"] = _wav(_noise(1.6, 0.4, 0.04))
+	_streams["click"] = _wav(_sweep(900.0, 900.0, 0.03, 1, 0.15))
 
 	# A música é gerada em segundo plano para não travar a abertura.
 	WorkerThreadPool.add_task(_build_music)
@@ -75,6 +95,20 @@ func _build_music() -> void:
 func _on_music_ready(stream: AudioStreamWAV) -> void:
 	_music_stream = stream
 	set_music(_music_on)
+
+
+# ruído filtrado: smooth perto de 0 = grave (trovão), perto de 1 = agudo (golpe no ar)
+func _noise(dur: float, vol: float, smooth: float) -> PackedFloat32Array:
+	var n := int(dur * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var y := 0.0
+	for i in n:
+		var k := float(i) / float(n)
+		y += (randf() * 2.0 - 1.0 - y) * smooth
+		var env := minf(1.0, float(i) / (RATE * 0.004)) * (1.0 - k) * (1.0 - k)
+		out[i] = y * env * vol * (1.0 + (1.0 - smooth) * 2.0)
+	return out
 
 
 # wave: 0 = seno, 1 = quadrada, 2 = dente de serra, 3 = ruído
