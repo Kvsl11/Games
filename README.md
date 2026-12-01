@@ -20,7 +20,7 @@ Teclado (PC): setas/W-S movem, Z = cérebro, X = suco, Esc = pausa.
 ## Abrir no Godot do celular (Android)
 1. No celular, baixe o ZIP do repositório (GitHub → botão **Code** → **Download ZIP**).
 2. Extraia o ZIP (por exemplo com o app *Arquivos*) numa pasta como `Documentos/`.
-3. Abra o **Godot Editor** → **Importar** → navegue até a pasta `cerebro_express` → selecione `project.godot`.
+3. Abra o **Godot Editor** → **Importar** → navegue até a pasta extraída → selecione `project.godot`.
 4. Toque em **Importar e editar** e depois no botão ▶ (Executar) no canto superior.
 
 Precisa do Godot **4.2 ou superior**.
