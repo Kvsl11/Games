@@ -52,9 +52,9 @@ func ghost(actor) -> void:
 	if actor.sprite == null:
 		return
 	var s: Sprite2D = actor.sprite
-	var fw := float(s.texture.get_width()) / s.hframes
-	var fh := float(s.texture.get_height()) / s.vframes
-	var fr := Rect2((s.frame % s.hframes) * fw, int(s.frame / s.hframes) * fh, fw, fh)
+	var fw = float(s.texture.get_width()) / s.hframes
+	var fh = float(s.texture.get_height()) / s.vframes
+	var fr = Rect2((s.frame % s.hframes) * fw, int(s.frame / s.hframes) * fh, fw, fh)
 	ghosts.append({"tex": s.texture, "rect": fr, "pos": actor.global_position, "scale": s.scale.x, "flip": s.flip_h,
 		"offset": s.offset, "life": 0.3})
 
@@ -72,7 +72,7 @@ func muzzle(pos: Vector2) -> void:
 
 func lights() -> Array:
 	# luzes dinâmicas para o shader da noite: [posição, raio, intensidade]
-	var out := []
+	var out = []
 	for p in projectiles:
 		var col: Color = D.PROJECTILES[p["kind"]]["color"]
 		out.append([p["pos"], 110.0, 0.7 if col.r > 0.8 else 0.55])
@@ -131,7 +131,7 @@ func _update_projectiles(delta: float) -> void:
 			p["life"] = 0.0
 			sparkle(p["pos"], def["color"], 6)
 			continue
-		var r := float(def["radius"])
+		var r = float(def["radius"])
 		if p["player"]:
 			for e in world.nearby_enemies(p["pos"] + Vector2(0, 36), 80.0):
 				if e.dead or e in p["hit"]:
@@ -166,7 +166,7 @@ func _draw() -> void:
 		var base: float = (s["dir"] as Vector2).angle()
 		var span := 1.6
 		var start: float = base - span * 0.5 * s["side"]
-		var col := Color(1.0, 0.95, 0.85, 1.0 - t) if not s["enemy"] else Color(1.0, 0.3, 0.3, 0.8 * (1.0 - t))
+		var col = Color(1.0, 0.95, 0.85, 1.0 - t) if not s["enemy"] else Color(1.0, 0.3, 0.3, 0.8 * (1.0 - t))
 		var r: float = s["range"] * (0.75 + 0.25 * t)
 		var pts := PackedVector2Array()
 		for i in 12:
@@ -182,7 +182,7 @@ func _draw() -> void:
 	for p in projectiles:
 		var def: Dictionary = D.PROJECTILES[p["kind"]]
 		var c2: Color = def["color"]
-		var r2 := float(def["radius"])
+		var r2 = float(def["radius"])
 		draw_circle(p["pos"], r2 * 2.2, Color(c2.r, c2.g, c2.b, 0.18))
 		draw_circle(p["pos"], r2, c2)
 		draw_circle(p["pos"], r2 * 0.45, Color(1, 1, 1, 0.9))
@@ -192,8 +192,8 @@ func _draw() -> void:
 		var s2: float = b["size"]
 		var c3 := Color(0.08, 0.02, 0.06, a3)
 		var bp: Vector2 = b["pos"]
-		draw_colored_polygon(PackedVector2Array([bp, bp + Vector2(-s2, -flap), bp + Vector2(-s2 * 0.45, 2), bp + Vector2(0, -2)]), c3)
-		draw_colored_polygon(PackedVector2Array([bp, bp + Vector2(s2, -flap), bp + Vector2(s2 * 0.45, 2), bp + Vector2(0, -2)]), c3)
+		draw_line(bp, bp + Vector2(-s2, -flap), c3, 2.5)
+		draw_line(bp, bp + Vector2(s2, -flap), c3, 2.5)
 		draw_circle(bp, s2 * 0.25, c3)
 	for f in flashes:
 		draw_circle(f["pos"], 18.0, Color(1, 0.85, 0.5, f["life"] / 0.12))

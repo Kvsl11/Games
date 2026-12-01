@@ -83,6 +83,7 @@ func hide_boss() -> void:
 
 func show_death() -> void:
 	death_t = 0.0
+	banner_t = 0.0
 
 
 func hide_death() -> void:
@@ -382,7 +383,7 @@ func _bar(r: Rect2, frac: float, col: Color, extra: float = 0.0, extra_col: Colo
 
 
 func _draw_bars(p) -> void:
-	var w := 300.0 + (p.max_hp - 100.0) * 0.8
+	var w = 300.0 + (p.max_hp - 100.0) * 0.8
 	_bar(Rect2(24, 22, w, 16), p.hp / p.max_hp, Color(0.72, 0.06, 0.12), p.rally / p.max_hp, Color(0.95, 0.55, 0.15))
 	_bar(Rect2(24, 46, 240.0 + (p.max_stamina - 100.0) * 0.8, 9), p.stamina / p.max_stamina, Color(0.75, 0.62, 0.25))
 	# frascos de sangue
@@ -460,7 +461,7 @@ func _draw_objective_arrow(p) -> void:
 	var sp: Vector2 = xf * obj
 	var center := SCREEN * 0.5
 	var screen := Rect2(Vector2(60, 60), SCREEN - Vector2(120, 120))
-	var dist := int(p.global_position.distance_to(obj) / 10.0)
+	var dist = int(p.global_position.distance_to(obj) / 10.0)
 	if screen.has_point(sp):
 		var y := sp.y - 150.0 + sin(t * 4.0) * 5.0
 		draw_colored_polygon(PackedVector2Array([Vector2(sp.x, y + 14), Vector2(sp.x - 10, y), Vector2(sp.x + 10, y)]), Color(1, 0.75, 0.3, 0.9))
@@ -470,13 +471,13 @@ func _draw_objective_arrow(p) -> void:
 	edge.x = clampf(center.x + dir.x * 560.0, 80.0, 1200.0)
 	edge.y = clampf(center.y + dir.y * 290.0, 90.0, 560.0)
 	var a := dir.angle()
-	var pts := PackedVector2Array([edge + Vector2.from_angle(a) * 18.0, edge + Vector2.from_angle(a + 2.4) * 12.0, edge + Vector2.from_angle(a - 2.4) * 12.0])
+	var pts = PackedVector2Array([edge + Vector2.from_angle(a) * 18.0, edge + Vector2.from_angle(a + 2.4) * 12.0, edge + Vector2.from_angle(a - 2.4) * 12.0])
 	draw_colored_polygon(pts, Color(1, 0.75, 0.3, 0.85))
 	DU.text_c(self, font, edge.x, edge.y + 30.0, "%dm" % dist, 12, TEXT, 4, INK)
 
 
 func _draw_boss() -> void:
-	if boss_ref == null or not is_instance_valid(boss_ref) or boss_ref.dead:
+	if boss_ref == null or not is_instance_valid(boss_ref) or boss_ref.dead or not boss_ref.aggro:
 		return
 	var r := Rect2(290, 650, 700, 14)
 	DU.text_c(self, FONT_TITLE, 640, 640, boss_ref.def["name"], 28, TEXT, 6, INK)
@@ -534,7 +535,7 @@ func _draw_banner() -> void:
 func _draw_toasts() -> void:
 	var y := 200.0
 	for tt in toasts:
-		var a := clampf(float(tt[1]), 0.0, 1.0)
+		var a = clampf(float(tt[1]), 0.0, 1.0)
 		DU.text_c(self, font, 640, y, String(tt[0]), 15, Color(TEXT.r, TEXT.g, TEXT.b, a), 4, Color(0, 0, 0, a))
 		y += 26.0
 

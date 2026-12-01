@@ -48,7 +48,7 @@ static func make(name: String, pos: Vector2, flip: bool = false, scale_mult: flo
 		cs.position = Vector2(0, -foot.y * 0.5)
 		root.add_child(cs)
 	var size: Vector2 = def["size"] * scale_mult
-	var path := "res://assets/props/%s.png" % name
+	var path = "res://assets/props/%s.png" % name
 	if ResourceLoader.exists(path):
 		var tex: Texture2D = load(path)
 		var sp := Sprite2D.new()

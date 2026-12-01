@@ -21,11 +21,11 @@ var echoes := 0
 var lost_echoes := 0
 var lost_pos := Vector2.ZERO
 var last_lamp := "praca"
-var lamps_found := ["praca"]
+var lamps_found = ["praca"]
 var quest_index := 0          # missão atual (índice em D.QUESTS)
 var quest_state := 0          # 0 = não aceita, 1 = em andamento, 2 = concluída (voltar à praça)
 var quest_progress := 0
-var bosses_dead := []
+var bosses_dead = []
 
 # opções
 var sound := true

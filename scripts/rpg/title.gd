@@ -73,11 +73,11 @@ func _draw() -> void:
 		DU.vgrad(self, Rect2(0, 0, 1280, 720), Color("2a0a10"), Color("050103"))
 		DU.text_c(self, FONT_TITLE, 640, 300, "Noite Escarlate", 110, Color("c8102e"), 12, INK)
 	for e in embers:
-		var y := fmod(e.y - t * 20.0 * e.z + 720.0 * 4.0, 720.0)
+		var y = fmod(e.y - t * 20.0 * e.z + 720.0 * 4.0, 720.0)
 		draw_circle(Vector2(e.x + sin(t + e.x) * 14.0, y), 1.4 * e.z, Color(1.0, 0.45, 0.25, 0.35 + 0.3 * sin(t * 3.0 + e.x)))
 	# faixa escura inferior com os botões
 	DU.vgrad(self, Rect2(0, 540, 1280, 180), Color(0, 0, 0, 0.0), Color(0, 0, 0, 0.85))
-	var items := [["new", "Nova Caçada"]]
+	var items = [["new", "Nova Caçada"]]
 	if G.has_save():
 		items.push_front(["continue", "Continuar"])
 	var total := items.size() * 300.0 - 20.0

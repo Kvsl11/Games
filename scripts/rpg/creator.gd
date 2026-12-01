@@ -66,7 +66,7 @@ func _process(delta: float) -> void:
 	if dir_t > 2.4:
 		dir_t = 0.0
 		preview_dir = (preview_dir + 1) % 4
-	var row := [0, 1, 2, 1][preview_dir]
+	var row = [0, 1, 2, 1][preview_dir]
 	preview.flip_h = preview_dir == 3
 	preview.frame = row * 4 + int(t * 7.0) % 4
 	queue_redraw()

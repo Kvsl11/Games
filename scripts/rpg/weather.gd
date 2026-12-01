@@ -11,10 +11,21 @@ var rng := RandomNumberGenerator.new()
 var next_flock := 3.0
 var lightning := 0.0
 var next_lightning := 12.0
+var fog_tex: GradientTexture2D
 
 
 func _ready() -> void:
 	rng.randomize()
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 1))
+	g.set_color(1, Color(1, 1, 1, 0))
+	fog_tex = GradientTexture2D.new()
+	fog_tex.gradient = g
+	fog_tex.fill = GradientTexture2D.FILL_RADIAL
+	fog_tex.fill_from = Vector2(0.5, 0.5)
+	fog_tex.fill_to = Vector2(1.0, 0.5)
+	fog_tex.width = 128
+	fog_tex.height = 128
 	for i in 140:
 		drops.append([rng.randf_range(0, 1400), rng.randf_range(-720, 720), rng.randf_range(700, 1000), rng.randf_range(10, 22)])
 	for i in 40:
@@ -75,10 +86,12 @@ func _draw() -> void:
 	# névoa baixa atravessando a tela
 	for f in fogs:
 		for k in 3:
-			draw_circle(Vector2(f[0] + k * f[2] * 0.6, f[1] + sin(t * 0.5 + k) * 12.0), f[2] * (0.7 + k * 0.15), Color(0.75, 0.75, 0.9, f[4] * 0.45))
+			var r: float = f[2] * (0.9 + k * 0.2)
+			var c := Vector2(f[0] + k * f[2] * 0.7, f[1] + sin(t * 0.5 + k) * 12.0)
+			draw_texture_rect(fog_tex, Rect2(c - Vector2(r, r * 0.4), Vector2(r * 2.0, r * 0.8)), false, Color(0.7, 0.7, 0.85, f[4]))
 	# chuva
 	for d in drops:
-		var p := Vector2(d[0], d[1])
+		var p = Vector2(d[0], d[1])
 		draw_line(p, p + Vector2(-d[3] * 0.25, d[3]), Color(0.75, 0.8, 1.0, 0.22), 1.2)
 	# cinzas
 	for m in motes:
@@ -89,8 +102,8 @@ func _draw() -> void:
 		var flap: float = sin(f["flap"]) * s * 0.8
 		var bp: Vector2 = f["pos"]
 		var c := Color(0.05, 0.02, 0.05, 0.9)
-		draw_colored_polygon(PackedVector2Array([bp, bp + Vector2(-s, -flap), bp + Vector2(-s * 0.4, 2), bp + Vector2(0, -2)]), c)
-		draw_colored_polygon(PackedVector2Array([bp, bp + Vector2(s, -flap), bp + Vector2(s * 0.4, 2), bp + Vector2(0, -2)]), c)
+		draw_line(bp, bp + Vector2(-s, -flap), c, 2.5)
+		draw_line(bp, bp + Vector2(s, -flap), c, 2.5)
 		draw_circle(bp, s * 0.28, c)
 	# relâmpago
 	if lightning > 0.0:

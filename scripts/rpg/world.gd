@@ -81,7 +81,7 @@ func _ready() -> void:
 # ------------------------------------------------------------------ construção do mapa
 
 func _ground_tex(name: String) -> Texture2D:
-	var path := "res://assets/ground/%s.jpg" % name
+	var path = "res://assets/ground/%s.jpg" % name
 	if ResourceLoader.exists(path):
 		return load(path)
 	return null
@@ -130,7 +130,7 @@ func _build_ground() -> void:
 	for key in ["floresta", "bairro", "cemiterio", "catedral", "mansao", "praca"]:
 		var d: Dictionary = D.DISTRICTS[key]
 		_tiled(d["ground"], d["rect"], fallback.get(d["ground"], Color(0.15, 0.15, 0.15)))
-	var plaza := D.LAMPS["praca"]["pos"] as Vector2
+	var plaza = D.LAMPS["praca"]["pos"] as Vector2
 	_road(PackedVector2Array([plaza, Vector2(1300, 1750), Vector2(700, 1800)]), 170.0)
 	_road(PackedVector2Array([plaza, Vector2(1900, 1100), Vector2(2050, 750)]), 170.0)
 	_road(PackedVector2Array([Vector2(1500, 1300), Vector2(1200, 900), Vector2(850, 600)]), 140.0)
@@ -171,7 +171,7 @@ func _free_spot(pos: Vector2, r: float, taken: Array) -> bool:
 
 
 func _build_map() -> void:
-	var taken := []   # [pos, raio] para não sobrepor objetos
+	var taken = []   # [pos, raio] para não sobrepor objetos
 	# lamparinas (pontos de descanso)
 	for id in D.LAMPS:
 		var p: Vector2 = D.LAMPS[id]["pos"]
@@ -192,7 +192,7 @@ func _build_map() -> void:
 	_prop("carriage", Vector2(1640, 1980), true)
 	_prop("barrels", Vector2(2380, 1980))
 	# Bairro Velho: quarteirões de casas com ruas entre eles
-	var houses := ["house_a", "house_b", "house_c"]
+	var houses = ["house_a", "house_b", "house_c"]
 	for gx in range(5):
 		for gy in range(5):
 			var hp := Vector2(330 + gx * 250, 1150 + gy * 320)
@@ -319,7 +319,7 @@ func _spawn(kind: String, pos: Vector2):
 
 
 func nearby_enemies(pos: Vector2, r: float) -> Array:
-	var out := []
+	var out = []
 	for e in _enemy_cache:
 		if is_instance_valid(e) and (e.global_position - pos).length() < r + 120.0:
 			out.append(e)
@@ -344,7 +344,7 @@ func boss_engaged(b) -> void:
 # ------------------------------------------------------------------ eventos
 
 func on_enemy_killed(e) -> void:
-	var gain := int(e.def["echoes"])
+	var gain = int(e.def["echoes"])
 	G.echoes += gain
 	fx.sparkle(e.global_position + Vector2(0, -40), Color(0.85, 0.15, 0.2), 14)
 	hud.echo_gain(gain)
@@ -528,12 +528,12 @@ func _update_night() -> void:
 	var xf := get_viewport().get_canvas_transform()
 	var screen := Rect2(Vector2(-300, -300), Vector2(1880, 1320))
 	var center := Vector2(640, 360)
-	var cands := []
+	var cands = []
 	var t := Time.get_ticks_msec() / 1000.0
 	for l in static_lights:
 		var sp: Vector2 = xf * (l[0] as Vector2)
 		if screen.has_point(sp):
-			var flick := 0.88 + 0.08 * sin(t * 9.0 + l[3]) + 0.04 * sin(t * 23.0 + l[3] * 2.0)
+			var flick = 0.88 + 0.08 * sin(t * 9.0 + l[3]) + 0.04 * sin(t * 23.0 + l[3] * 2.0)
 			cands.append([sp, float(l[1]), float(l[2]) * flick])
 	for l in fx.lights():
 		cands.append([xf * (l[0] as Vector2), float(l[1]), float(l[2])])
@@ -542,7 +542,7 @@ func _update_night() -> void:
 	if lost_pickup != null:
 		cands.append([xf * lost_pickup.position, 120.0, 0.7])
 	cands.sort_custom(func(a, b): return (a[0] as Vector2).distance_squared_to(center) < (b[0] as Vector2).distance_squared_to(center))
-	var count := mini(cands.size(), 32)
+	var count = mini(cands.size(), 32)
 	var packed := PackedColorArray()
 	packed.resize(32)
 	for i in count:

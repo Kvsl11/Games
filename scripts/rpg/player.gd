@@ -151,8 +151,8 @@ func _start_attack() -> void:
 
 
 func _melee_hit() -> void:
-	var rng := float(cls["range"])
-	var arc := deg_to_rad(float(cls["arc"]))
+	var rng = float(cls["range"])
+	var arc = deg_to_rad(float(cls["arc"]))
 	var dmg := G.damage()
 	world.spawn_slash(global_position + Vector2(0, -34), facing, rng, swing_side)
 	var hit_any := false
@@ -200,7 +200,7 @@ func _start_heal() -> void:
 
 
 func _start_special() -> void:
-	var cost := float(cls["special_cost"])
+	var cost = float(cls["special_cost"])
 	if stamina < cost:
 		return
 	stamina -= cost
@@ -227,7 +227,7 @@ func _start_special() -> void:
 			world.sfx("magic")
 
 
-var _lunge_targets := []
+var _lunge_targets = []
 
 
 func _lunge_hits() -> void:
@@ -246,7 +246,7 @@ func take_damage(amount: float, dir: Vector2, _src) -> void:
 	if dead or invuln > 0.0:
 		return
 	hp -= amount
-	rally = amount * D.RALLY_RATIO
+	rally = minf(amount * D.RALLY_RATIO, max_hp * 0.5)
 	rally_timer = D.RALLY_WINDOW
 	invuln = D.INVULN_AFTER_HIT
 	flash = 1.0

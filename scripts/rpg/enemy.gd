@@ -232,7 +232,7 @@ func _separation() -> Vector2:
 		if e == self or e.dead:
 			continue
 		var d: Vector2 = global_position - e.global_position
-		var l := d.length()
+		var l = d.length()
 		if l > 0.1 and l < radius + e.radius + 6.0:
 			push += d / l * 60.0
 	return push
