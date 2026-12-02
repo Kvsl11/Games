@@ -41,10 +41,11 @@ for cid in order_walk:
         continue
     items.append((cid + '_act', '[ACTION]', f'same character as #{walk_num[cid]}; attack style: {atk}'))
 
-head = f"""You are the art director and artist for my 2D mobile game "Noite Escarlate", a top-down dark gothic Victorian horror action RPG. Generate the game art below, ONE image per reply, in the exact order of the list. Start with #1 now.
-- Before each image, write only its number and ID in the chat (example: "#9 hunter_m_walk"). Do not explain anything.
+head = f"""You are the art director and artist for my 2D mobile game "Noite Escarlate", a top-down dark gothic Victorian horror action RPG. Generate ALL 44 images of the list below IN THIS SAME REPLY, one after another, in the exact order of the list, without stopping to ask me anything and without waiting for my confirmation.
+- Before each image, write only its number and ID (example: "#9 hunter_m_walk"), then the image. No other explanations.
+- Every item is a separate image. Never merge two items into one image.
 - Never draw any text, letters, numbers, labels or watermarks inside the images (the only exception is the game title in #1).
-- When I write "next", generate the next item. When I write "redo", generate the last item again.
+- If you reach your output limit before #44, stop after a complete image and write "CONTINUE FROM #N". When I write "continue", resume from that number and keep generating until #44.
 
 GLOBAL STYLE (every image): {C.STYLE}
 CAMERA (characters and objects): {C.CAMERA}.
@@ -67,7 +68,7 @@ prompt = '\n'.join(lines)
 
 doc = ['# Prompt mestre para o Gemini', '',
        'Cole o bloco abaixo inteiro numa conversa nova do **Gemini** (com geração de imagem).',
-       'Ele gera a imagem #1; depois é só escrever **next** para cada próxima (ou **redo** para refazer).',
+       'Ele tenta gerar as 44 imagens seguidas na mesma resposta. Se parar no meio, escreva **continue**.',
        'São 44 imagens. Baixe cada uma e mande aqui no chat do Claude (o Gemini escreve o nome de cada uma).', '',
        '```', prompt, '```', '']
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
