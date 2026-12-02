@@ -43,6 +43,11 @@ var col_shape: CollisionShape2D
 var mat: ShaderMaterial
 var tex_walk: Texture2D
 var tex_act: Texture2D
+var pose_mode := false
+var tex_pose: Texture2D
+var tex_attack: Texture2D
+var base_scale := Vector2.ONE
+const POSE_SCALE := 0.44
 
 
 func setup_body(sprite_id: String, scale_mult: float, body_radius: float) -> void:
@@ -58,6 +63,21 @@ func setup_body(sprite_id: String, scale_mult: float, body_radius: float) -> voi
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
 	tex_walk = _load_tex("res://assets/chars/%s_walk.png" % sprite_id)
 	tex_act = _load_tex("res://assets/chars/%s_act.png" % sprite_id)
+	if tex_walk == null:
+		# modo pose: uma pose parada + pose de ataque, animadas por código
+		tex_pose = _load_tex("res://assets/chars/%s_pose.png" % sprite_id)
+		tex_attack = _load_tex("res://assets/chars/%s_attack.png" % sprite_id)
+		if tex_pose != null:
+			pose_mode = true
+			sprite = Sprite2D.new()
+			sprite.texture = tex_pose
+			base_scale = Vector2.ONE * POSE_SCALE * scale_mult
+			sprite.scale = base_scale
+			sprite.offset = Vector2(0, -(378.0 - tex_pose.get_height() * 0.5))
+			mat = ShaderMaterial.new()
+			mat.shader = RECOLOR
+			sprite.material = mat
+			add_child(sprite)
 	if tex_walk != null:
 		sprite = Sprite2D.new()
 		sprite.hframes = 4
@@ -105,7 +125,50 @@ func update_visuals(delta: float) -> void:
 	queue_redraw()
 
 
+func _update_pose() -> void:
+	var tex := tex_pose
+	var rot := 0.0
+	var sq := 0.0
+	var bob := 0.0
+	var flip := facing.x < -0.05
+	match action:
+		"walk":
+			var s := sin(anim_t * 11.0)
+			rot = s * 0.07
+			bob = -absf(s) * 5.0
+			sq = absf(s) * 0.04 - 0.015
+		"attack":
+			if action_t < attack_frame_split:
+				rot = -0.14
+				sq = -0.04
+			else:
+				if tex_attack != null:
+					tex = tex_attack
+				rot = 0.1 * maxf(0.0, 1.0 - (action_t - attack_frame_split) * 4.0)
+				sq = 0.05
+		"hurt":
+			rot = -0.2
+			sq = 0.06
+		"death":
+			var k := minf(1.0, action_t / 0.45)
+			rot = lerpf(0.0, 1.45, k * k)
+			bob = k * 10.0
+		_:
+			sq = sin(anim_t * 2.2) * 0.012
+	if flip:
+		rot = -rot
+	sprite.texture = tex
+	sprite.offset = Vector2(0, -(378.0 - tex.get_height() * 0.5))
+	sprite.flip_h = flip
+	sprite.rotation = rot
+	sprite.position = Vector2(0, bob)
+	sprite.scale = Vector2(base_scale.x * (1.0 + sq), base_scale.y * (1.0 - sq))
+
+
 func _update_sprite_frame() -> void:
+	if pose_mode:
+		_update_pose()
+		return
 	var d := dir_index()
 	sprite.flip_h = d == Dir.SIDE and facing.x < 0.0
 	var frame := 0

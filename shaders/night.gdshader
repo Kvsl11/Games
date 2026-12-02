@@ -1,6 +1,6 @@
 shader_type canvas_item;
 // Escuridão da noite sobre a tela, com buracos de luz nos lampiões, velas e projéteis.
-uniform vec4 night_color : source_color = vec4(0.05, 0.03, 0.09, 0.62);
+uniform vec4 night_color : source_color = vec4(0.04, 0.02, 0.08, 0.74);
 uniform vec3 warm : source_color = vec3(1.0, 0.62, 0.3);
 uniform int light_count = 0;
 uniform vec4 lights[32];      // xy = posição na tela (px), z = raio, w = intensidade

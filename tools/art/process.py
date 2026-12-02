@@ -19,7 +19,7 @@ def key_out(img: Image.Image):
     bg = np.isin(lab, list(edge))
     sizes = ndimage.sum(np.ones_like(lab), lab, range(1, n + 1))
     for l in range(1, n + 1):
-        if l not in edge and sizes[l - 1] > 30:
+        if l not in edge and sizes[l - 1] > 3:
             bg |= lab == l
     alpha = (~bg).astype(np.float32)
     soft = np.asarray(Image.fromarray((alpha * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.7))) / 255.0

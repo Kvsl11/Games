@@ -50,7 +50,21 @@ func _ready() -> void:
 
 func _refresh_preview() -> void:
 	var path := "res://assets/chars/%s_walk.png" % G.sprite_id()
-	preview.texture = load(path) if ResourceLoader.exists(path) else null
+	var pose := "res://assets/chars/%s_pose.png" % G.sprite_id()
+	if ResourceLoader.exists(path):
+		preview.texture = load(path)
+		preview.hframes = 4
+		preview.vframes = 3
+		preview.scale = Vector2(1.9, 1.9)
+		preview.offset = Vector2(0, -84)
+	elif ResourceLoader.exists(pose):
+		preview.texture = load(pose)
+		preview.hframes = 1
+		preview.vframes = 1
+		preview.scale = Vector2(1.15, 1.15)
+		preview.offset = Vector2(0, -(378.0 - preview.texture.get_height() * 0.5))
+	else:
+		preview.texture = null
 	var hc: Color = D.HAIR_COLORS[G.hair]
 	var cc: Color = D.COAT_COLORS[G.coat]
 	var st: Color = D.SKIN_TONES[G.skin]
@@ -66,9 +80,13 @@ func _process(delta: float) -> void:
 	if dir_t > 2.4:
 		dir_t = 0.0
 		preview_dir = (preview_dir + 1) % 4
-	var row = [0, 1, 2, 1][preview_dir]
-	preview.flip_h = preview_dir == 3
-	preview.frame = row * 4 + int(t * 7.0) % 4
+	if preview.hframes == 4:
+		var row = [0, 1, 2, 1][preview_dir]
+		preview.flip_h = preview_dir == 3
+		preview.frame = row * 4 + int(t * 7.0) % 4
+	else:
+		preview.flip_h = preview_dir >= 2
+		preview.rotation = sin(t * 2.0) * 0.02
 	queue_redraw()
 
 

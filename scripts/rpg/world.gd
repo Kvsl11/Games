@@ -559,16 +559,13 @@ class Npc extends Node2D:
 	var tex: Texture2D
 
 	func _ready() -> void:
-		var path := "res://assets/chars/priestess_walk.png"
+		var path := "res://assets/chars/priestess_pose.png"
 		if ResourceLoader.exists(path):
 			tex = load(path)
 			var sp := Sprite2D.new()
 			sp.texture = tex
-			sp.hframes = 4
-			sp.vframes = 3
-			sp.frame = 0
-			sp.scale = Vector2(0.5, 0.5)
-			sp.offset = Vector2(0, -84)
+			sp.scale = Vector2(0.44, 0.44)
+			sp.offset = Vector2(0, -(378.0 - tex.get_height() * 0.5))
 			add_child(sp)
 
 	func _process(delta: float) -> void:
