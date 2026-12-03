@@ -452,32 +452,59 @@ func _objective() -> Vector2:
 
 
 func _draw_minimap(p) -> void:
-	var origin := Vector2(1072, 34)
-	var k := 180.0 / D.WORLD_SIZE.x
-	var size := D.WORLD_SIZE * k
-	var frame := Rect2(origin, size)
+	var frame := Rect2(Vector2(1072, 34), Vector2(180, 180))
 	var framed := DU.frame(self, "minimap", frame.grow(16), 34.0)
 	if not framed:
 		DU.rrect(self, frame.grow(3), 4.0, DU.G_INK)
-	draw_rect(frame, Color(0.07, 0.06, 0.05, 0.95))
-	var cols := {"praca": Color(0.32, 0.27, 0.24), "bairro": Color(0.22, 0.19, 0.2), "cemiterio": Color(0.18, 0.17, 0.14),
-		"catedral": Color(0.24, 0.23, 0.27), "mansao": Color(0.3, 0.12, 0.13), "floresta": Color(0.09, 0.14, 0.09)}
-	for key in cols:
-		var r: Rect2 = D.DISTRICTS[key]["rect"]
-		draw_rect(Rect2(origin + r.position * k, r.size * k), cols[key])
+	draw_rect(frame, Color(0.05, 0.04, 0.04, 1.0))
+	# região do mundo mostrada (zoom em volta do jogador)
+	var view := Vector2(1500, 1500)
+	var center: Vector2 = p.global_position
+	center.x = clampf(center.x, view.x * 0.5, D.WORLD_SIZE.x - view.x * 0.5)
+	center.y = clampf(center.y, view.y * 0.5, D.WORLD_SIZE.y - view.y * 0.5)
+	var top_left := center - view * 0.5
+	var to_map := func(w: Vector2) -> Vector2: return frame.position + (w - top_left) / view * frame.size
+	var tex: Texture2D = world.map_tex
+	if tex != null:
+		var k: float = world.MAP_SCALE
+		draw_texture_rect_region(tex, frame, Rect2(top_left * k, view * k), Color(0.95, 0.88, 0.8))
+	# vinheta nas bordas do mapa
+	for i in 6:
+		var a := 0.09 * (6 - i) / 6.0
+		draw_rect(frame.grow(-i * 4.0), Color(0, 0, 0, a), false, 4.0)
+	var inside := func(m: Vector2) -> bool: return frame.grow(-4).has_point(m)
 	for id in D.LAMPS:
-		var lc := DU.G_GOLD if id in G.lamps_found else Color(0.45, 0.4, 0.32)
-		DU.ornament(self, origin + (D.LAMPS[id]["pos"] as Vector2) * k, 4.0, lc)
+		var lp: Vector2 = to_map.call(D.LAMPS[id]["pos"])
+		if inside.call(lp):
+			DU.icon_art(self, "interact", lp, 7.0, Color(1, 1, 1) if id in G.lamps_found else Color(0.5, 0.5, 0.5))
+	var np: Vector2 = to_map.call(D.NPC_POS)
+	if inside.call(np):
+		DU.ornament(self, np, 5.0, DU.G_GOLD)
+	for e in world.nearby_enemies(p.global_position, 900.0):
+		if e.dead:
+			continue
+		var ep: Vector2 = to_map.call(e.global_position)
+		if inside.call(ep):
+			if e.is_boss:
+				DU.icon_art(self, "skull", ep, 8.0, Color(1, 1, 1))
+			else:
+				draw_circle(ep, 2.8, Color(0, 0, 0, 0.7))
+				draw_circle(ep, 2.0, Color(0.95, 0.2, 0.2))
 	var obj := _objective()
 	if obj != Vector2.INF:
-		var op: Vector2 = origin + obj * k
-		draw_arc(op, 5.0 + sin(t * 5.0) * 1.5, 0, TAU, 16, Color(1.0, 0.3, 0.3), 2.0)
-	for e in world.nearby_enemies(p.global_position, 700.0):
-		if not e.dead:
-			draw_circle(origin + e.global_position * k, 1.6 if not e.is_boss else 3.5, Color(0.9, 0.2, 0.2))
-	var pp: Vector2 = origin + p.global_position * k
+		var op: Vector2 = to_map.call(obj)
+		if inside.call(op):
+			draw_arc(op, 6.0 + sin(t * 5.0) * 1.5, 0, TAU, 18, Color(1.0, 0.75, 0.3), 2.0, true)
+		else:
+			# seta na borda apontando para o objetivo
+			var c := frame.get_center()
+			var dir := (op - c).normalized()
+			var edge := c + dir * 78.0
+			draw_colored_polygon(PackedVector2Array([edge + dir * 7.0, edge + dir.rotated(2.4) * 6.0, edge + dir.rotated(-2.4) * 6.0]), Color(1.0, 0.75, 0.3))
+	var pp: Vector2 = to_map.call(p.global_position)
 	var f: Vector2 = p.facing
-	draw_colored_polygon(PackedVector2Array([pp + f * 6.0, pp + f.rotated(2.5) * 4.0, pp + f.rotated(-2.5) * 4.0]), Color.WHITE)
+	draw_colored_polygon(PackedVector2Array([pp + f * 9.0, pp + f.rotated(2.5) * 6.0, pp + f.rotated(-2.5) * 6.0]), Color(0, 0, 0, 0.8))
+	draw_colored_polygon(PackedVector2Array([pp + f * 7.0, pp + f.rotated(2.5) * 4.5, pp + f.rotated(-2.5) * 4.5]), Color.WHITE)
 	if not framed:
 		for corner in [frame.position, Vector2(frame.end.x, frame.position.y), frame.end, Vector2(frame.position.x, frame.end.y)]:
 			DU.ornament(self, corner, 6.0, DU.G_GOLD)

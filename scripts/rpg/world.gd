@@ -33,6 +33,8 @@ var shake_amt := 0.0
 var death_t := -1.0
 var rng := RandomNumberGenerator.new()
 var _enemy_cache: Array = []
+var map_tex: Texture2D
+const MAP_SCALE := 0.15
 
 
 func _ready() -> void:
@@ -56,6 +58,7 @@ func _ready() -> void:
 	player.global_position = D.LAMPS[G.last_lamp]["pos"] + Vector2(0, 60)
 
 	_build_npc()
+	_snapshot_map.call_deferred()
 	spawn_enemies()
 	if G.lost_echoes > 0:
 		_make_lost_pickup(G.lost_pos)
@@ -197,6 +200,24 @@ func _build_water() -> void:
 		cs.polygon = inner
 		body.add_child(cs)
 		add_child(body)
+
+
+## Fotografa o mundo inteiro visto de cima (chão, ruas, lagos, prédios, árvores) para o minimapa.
+func _snapshot_map() -> void:
+	var vp := SubViewport.new()
+	vp.size = Vector2i(int(D.WORLD_SIZE.x * MAP_SCALE), int(D.WORLD_SIZE.y * MAP_SCALE))
+	vp.world_2d = get_world_2d()
+	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	var cam := Camera2D.new()
+	cam.anchor_mode = Camera2D.ANCHOR_MODE_FIXED_TOP_LEFT
+	cam.zoom = Vector2(MAP_SCALE, MAP_SCALE)
+	vp.add_child(cam)
+	add_child(vp)
+	cam.make_current()
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	map_tex = ImageTexture.create_from_image(vp.get_texture().get_image())
+	vp.queue_free()
 
 
 func _build_bounds() -> void:
