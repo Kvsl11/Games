@@ -12,5 +12,5 @@ void vertex() {
 
 void fragment() {
 	vec4 t = texture(TEXTURE, UV);
-	COLOR = vec4(t.rgb * tint, t.a) * COLOR;
+	COLOR = vec4(t.rgb * tint, t.a);
 }

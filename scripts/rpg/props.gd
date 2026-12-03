@@ -3,14 +3,16 @@ extends RefCounted
 ## Arte em res://assets/props/<nome>.png (fundo transparente, base no centro inferior).
 
 const SWAY = preload("res://shaders/sway.gdshader")
+const FLAME = preload("res://shaders/flame.gdshader")
+const FIRE_PROPS := ["candles", "lamp_post", "checkpoint"]
 
 const PROPS := {
-	"house_a": {"size": Vector2(200, 230), "foot": Vector2(180, 70), "col": Color(0.25, 0.2, 0.22)},
-	"house_b": {"size": Vector2(190, 240), "foot": Vector2(170, 70), "col": Color(0.22, 0.2, 0.25)},
-	"house_c": {"size": Vector2(210, 220), "foot": Vector2(190, 70), "col": Color(0.27, 0.22, 0.2)},
-	"cathedral": {"size": Vector2(440, 540), "foot": Vector2(400, 150), "col": Color(0.2, 0.2, 0.24)},
-	"manor": {"size": Vector2(560, 320), "foot": Vector2(520, 130), "col": Color(0.26, 0.16, 0.18)},
-	"crypt": {"size": Vector2(180, 200), "foot": Vector2(150, 60), "col": Color(0.24, 0.24, 0.27)},
+	"house_a": {"size": Vector2(250, 260), "foot": Vector2(230, 90), "col": Color(0.25, 0.2, 0.22)},
+	"house_b": {"size": Vector2(230, 280), "foot": Vector2(210, 90), "col": Color(0.22, 0.2, 0.25)},
+	"house_c": {"size": Vector2(280, 250), "foot": Vector2(260, 90), "col": Color(0.27, 0.22, 0.2)},
+	"cathedral": {"size": Vector2(640, 660), "foot": Vector2(580, 200), "col": Color(0.2, 0.2, 0.24)},
+	"manor": {"size": Vector2(680, 540), "foot": Vector2(640, 180), "col": Color(0.26, 0.16, 0.18)},
+	"crypt": {"size": Vector2(230, 230), "foot": Vector2(200, 80), "col": Color(0.24, 0.24, 0.27)},
 	"grave_a": {"size": Vector2(44, 56), "foot": Vector2(30, 12), "col": Color(0.4, 0.4, 0.45)},
 	"grave_b": {"size": Vector2(40, 64), "foot": Vector2(26, 12), "col": Color(0.38, 0.38, 0.42)},
 	"grave_c": {"size": Vector2(58, 72), "foot": Vector2(36, 14), "col": Color(0.42, 0.4, 0.44)},
@@ -63,6 +65,11 @@ static func make(name: String, pos: Vector2, flip: bool = false, scale_mult: flo
 			m.set_shader_parameter("strength", float(def["sway"]) / k)
 			m.set_shader_parameter("speed", randf_range(1.1, 1.7))
 			sp.material = m
+		elif name in FIRE_PROPS:
+			var fm := ShaderMaterial.new()
+			fm.shader = FLAME
+			fm.set_shader_parameter("phase", randf() * 20.0)
+			sp.material = fm
 		root.add_child(sp)
 	else:
 		var fb := Fallback.new()

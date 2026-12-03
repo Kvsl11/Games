@@ -15,7 +15,7 @@ const D = preload("res://scripts/rpg/data.gd")
 const RECOLOR = preload("res://shaders/recolor.gdshader")
 const CELL := 192.0
 const FEET_Y := 180.0
-const ART_SCALE := 0.5
+const ART_SCALE := 0.72
 
 enum Dir { DOWN, SIDE, UP }
 
@@ -47,7 +47,7 @@ var pose_mode := false
 var tex_pose: Texture2D
 var tex_attack: Texture2D
 var base_scale := Vector2.ONE
-const POSE_SCALE := 0.44
+const POSE_SCALE := 0.36
 
 
 func setup_body(sprite_id: String, scale_mult: float, body_radius: float) -> void:

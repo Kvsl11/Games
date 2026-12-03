@@ -9,6 +9,8 @@ const FxScript = preload("res://scripts/rpg/fx.gd")
 const HudScript = preload("res://scripts/rpg/hud.gd")
 const WeatherScript = preload("res://scripts/rpg/weather.gd")
 const NIGHT = preload("res://shaders/night.gdshader")
+const SceneryScript = preload("res://scripts/rpg/scenery.gd")
+const WATER = preload("res://shaders/water.gdshader")
 
 var main  # main.gd
 var player
@@ -34,6 +36,8 @@ var _enemy_cache: Array = []
 func _ready() -> void:
 	rng.seed = 1337
 	_build_ground()
+	_build_water()
+	add_child(SceneryScript.new())
 	ents = Node2D.new()
 	ents.y_sort_enabled = true
 	add_child(ents)
@@ -76,6 +80,8 @@ func _ready() -> void:
 	hud.world = self
 	hud_layer.add_child(hud)
 	hud.banner(D.LAMPS[G.last_lamp]["name"], "Velmora — Noite da Lua Escarlate")
+	if main != null:
+		main.sfx.set_ambience(true)
 
 
 # ------------------------------------------------------------------ construção do mapa
@@ -138,6 +144,50 @@ func _build_ground() -> void:
 	_road(PackedVector2Array([plaza, Vector2(2000, 2400), Vector2(2100, 2900)]), 150.0)
 
 
+func _build_water() -> void:
+	var tex: Texture2D = null
+	for ext in ["jpg", "png"]:
+		if ResourceLoader.exists("res://assets/ground/water." + ext):
+			tex = load("res://assets/ground/water." + ext)
+	for lake in D.LAKES:
+		var c: Vector2 = lake[0]
+		var rx: float = lake[1]
+		var ry: float = lake[2]
+		var pts := PackedVector2Array()
+		var shore := PackedVector2Array()
+		for i in 40:
+			var a := TAU * i / 40.0
+			var wob := 1.0 + 0.08 * sin(a * 3.0 + c.x) + 0.05 * sin(a * 7.0)
+			pts.append(c + Vector2(cos(a) * rx, sin(a) * ry) * wob)
+			shore.append(c + Vector2(cos(a) * rx, sin(a) * ry) * (wob + 0.07))
+		var bank := Polygon2D.new()
+		bank.polygon = shore
+		bank.color = Color(0.1, 0.09, 0.07)
+		add_child(bank)
+		var water := Polygon2D.new()
+		water.polygon = pts
+		var m := ShaderMaterial.new()
+		m.shader = WATER
+		m.set_shader_parameter("has_tex", tex != null)
+		if tex != null:
+			water.texture = tex
+			water.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+		water.material = m
+		add_child(water)
+		# o luar refletido na água ilumina um pouco a margem
+		static_lights.append([c, maxf(rx, ry) * 1.1, 0.35, 0.0])
+		# colisão: ninguém anda sobre a água
+		var body := StaticBody2D.new()
+		body.collision_layer = 1
+		var cs := CollisionPolygon2D.new()
+		var inner := PackedVector2Array()
+		for p in pts:
+			inner.append(c + (p - c) * 0.9)
+		cs.polygon = inner
+		body.add_child(cs)
+		add_child(body)
+
+
 func _build_bounds() -> void:
 	var body := StaticBody2D.new()
 	body.collision_layer = 1
@@ -154,7 +204,17 @@ func _build_bounds() -> void:
 	add_child(body)
 
 
+func _in_lake(pos: Vector2, margin: float = 1.2) -> bool:
+	for lake in D.LAKES:
+		var d: Vector2 = (pos - (lake[0] as Vector2)) / Vector2(float(lake[1]), float(lake[2]))
+		if d.length() < margin:
+			return true
+	return false
+
+
 func _prop(name: String, pos: Vector2, flip: bool = false, scale_mult: float = 1.0) -> Node2D:
+	if name != "checkpoint" and _in_lake(pos):
+		return null
 	var n := P.make(name, pos, flip, scale_mult)
 	ents.add_child(n)
 	var l := P.light_of(name)
@@ -557,19 +617,25 @@ func _update_night() -> void:
 class Npc extends Node2D:
 	var t := 0.0
 	var tex: Texture2D
+	var sp: Sprite2D
 
 	func _ready() -> void:
-		var path := "res://assets/chars/priestess_pose.png"
+		var path := "res://assets/chars/priestess_walk.png"
 		if ResourceLoader.exists(path):
 			tex = load(path)
-			var sp := Sprite2D.new()
+			sp = Sprite2D.new()
 			sp.texture = tex
-			sp.scale = Vector2(0.44, 0.44)
-			sp.offset = Vector2(0, -(378.0 - tex.get_height() * 0.5))
+			sp.hframes = 4
+			sp.vframes = 3
+			sp.scale = Vector2(0.72, 0.72)
+			sp.offset = Vector2(0, -84)
 			add_child(sp)
 
 	func _process(delta: float) -> void:
 		t += delta
+		if sp != null:
+			# respira devagar e segura a lanterna
+			sp.frame = 0 if int(t * 1.2) % 2 == 0 else 2
 		queue_redraw()
 
 	func _draw() -> void:
@@ -582,7 +648,7 @@ class Npc extends Node2D:
 			draw_rect(Rect2(-12, -64, 24, 58), Color(0.85, 0.82, 0.75))
 			draw_circle(Vector2(0, -72), 11, Color(0.95, 0.85, 0.75))
 		# marcador de missão flutuando
-		var y := -120.0 + sin(t * 3.0) * 4.0
+		var y := -150.0 + sin(t * 3.0) * 4.0
 		var col := Color(1.0, 0.8, 0.3) if G.quest_state != 1 else Color(0.7, 0.7, 0.75, 0.6)
 		if G.quest_index < 4:
 			draw_colored_polygon(PackedVector2Array([Vector2(0, y - 12), Vector2(8, y), Vector2(0, y + 12), Vector2(-8, y)]), col)
@@ -600,3 +666,8 @@ class LostEchoes extends Node2D:
 			var r := 10.0 + i * 8.0 + sin(t * 3.0 + i) * 3.0
 			draw_circle(Vector2(0, -20), r, Color(0.85, 0.1, 0.2, 0.25 - i * 0.06))
 		draw_circle(Vector2(0, -20), 7.0, Color(1.0, 0.35, 0.4))
+
+
+func _exit_tree() -> void:
+	if main != null:
+		main.sfx.set_ambience(false)

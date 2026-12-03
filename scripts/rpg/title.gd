@@ -76,16 +76,15 @@ func _draw() -> void:
 		var y = fmod(e.y - t * 20.0 * e.z + 720.0 * 4.0, 720.0)
 		draw_circle(Vector2(e.x + sin(t + e.x) * 14.0, y), 1.4 * e.z, Color(1.0, 0.45, 0.25, 0.35 + 0.3 * sin(t * 3.0 + e.x)))
 	# faixa escura inferior com os botões
-	DU.vgrad(self, Rect2(0, 540, 1280, 180), Color(0, 0, 0, 0.0), Color(0, 0, 0, 0.85))
+	DU.vgrad(self, Rect2(0, 520, 1280, 200), Color(0, 0, 0, 0.0), Color(0, 0, 0, 0.9))
+	DU.divider(self, 640, 610, 300.0)
 	var items = [["new", "Nova Caçada"]]
 	if G.has_save():
 		items.push_front(["continue", "Continuar"])
 	var total := items.size() * 300.0 - 20.0
 	var x := 640.0 - total * 0.5
 	for it in items:
-		var r := Rect2(x, 628, 280, 58)
-		DU.rrect(self, r.grow(2), 10.0, GOLD)
-		DU.rrect_grad(self, r, 9.0, Color("8f1426"), Color("400810"))
-		DU.text_c(self, font, r.get_center().x, r.get_center().y + 7, String(it[1]), 20, TEXT, 5, INK)
+		var r := Rect2(x, 630, 280, 56)
+		DU.gothic_button(self, r, String(it[1]), font, 19, it[0] == items[0][0])
 		buttons.append([r, it[0]])
 		x += 300.0

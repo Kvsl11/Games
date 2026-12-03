@@ -11,6 +11,8 @@ var _next := 0
 var _streams := {}
 var _music_player: AudioStreamPlayer
 var _music_stream: AudioStreamWAV
+var _amb_player: AudioStreamPlayer
+var _amb_stream: AudioStreamWAV
 
 
 func _ready() -> void:
@@ -60,7 +62,13 @@ func _ready() -> void:
 		drum.append_array(_sweep(90.0, 40.0, 0.3, 0, 0.6))
 	_streams["boss"] = _wav(drum)
 	_streams["thunder"] = _wav(_noise(1.6, 0.4, 0.04))
-	_streams["click"] = _wav(_sweep(900.0, 900.0, 0.03, 1, 0.15))
+	_streams["click"] = _wav(_sweep(600.0, 420.0, 0.05, 0, 0.18))
+	var step := _noise(0.07, 0.35, 0.12)
+	step.append_array(_sweep(70.0, 50.0, 0.05, 0, 0.2))
+	_streams["step"] = _wav(step)
+	_amb_player = AudioStreamPlayer.new()
+	_amb_player.volume_db = -20.0
+	add_child(_amb_player)
 
 	# A música é gerada em segundo plano para não travar a abertura.
 	WorkerThreadPool.add_task(_build_music)
@@ -73,6 +81,36 @@ func play(sound_name: String) -> void:
 	_next = (_next + 1) % _players.size()
 	p.stream = _streams[sound_name]
 	p.play()
+
+
+## Chuva e vento contínuos (ruído filtrado em loop).
+func set_ambience(on: bool) -> void:
+	if _amb_player == null:
+		return
+	if not on or not sound_on:
+		_amb_player.stop()
+		return
+	if _amb_stream == null:
+		var n := RATE * 4
+		var out := PackedFloat32Array()
+		out.resize(n)
+		var y := 0.0
+		var w := 0.0
+		for i in n:
+			var k := float(i) / n
+			y += (randf() * 2.0 - 1.0 - y) * 0.5
+			w += (randf() * 2.0 - 1.0 - w) * 0.01
+			var gust := 0.6 + 0.4 * sin(k * TAU)
+			out[i] = y * 0.18 + w * 2.2 * gust
+		# cruza o fim com o começo para o loop não estalar
+		var fade := RATE / 5
+		for i in fade:
+			var a := float(i) / fade
+			out[n - fade + i] = out[n - fade + i] * (1.0 - a) + out[i] * a
+		_amb_stream = _wav(out, RATE, true)
+	if not _amb_player.playing:
+		_amb_player.stream = _amb_stream
+		_amb_player.play()
 
 
 func set_music(on: bool) -> void:
@@ -192,5 +230,12 @@ func _gen_music() -> AudioStreamWAV:
 		var hat := 0.0
 		if st % 4 == 2:
 			hat = (rng.randf() * 2.0 - 1.0) * exp(-local * 60.0) * 0.08
-		out[i] = bass + arp + kick + hat
+		# órgão sustentado (acorde inteiro, ataque lento)
+		var bar_t := fmod(ts, step * 16.0)
+		var pad_env := minf(1.0, bar_t / 0.6) * 0.06
+		var pad := 0.0
+		for ci in [1, 2, 3]:
+			var pf: float = float(chord[ci])
+			pad += sin(ts * pf * TAU) + 0.3 * sin(ts * pf * 2.0 * TAU)
+		out[i] = bass + arp + kick + hat + pad * pad_env
 	return _wav(out, MUSIC_RATE, true)

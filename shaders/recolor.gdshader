@@ -57,5 +57,5 @@ void fragment() {
 			c = vec3(0.9, 0.1, 0.12);
 		}
 	}
-	COLOR = vec4(c, a) * COLOR;
+	COLOR = vec4(c, a);
 }

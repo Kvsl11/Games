@@ -17,6 +17,7 @@ var stamina_delay := 0.0
 var speed := 150.0
 var cls := {}
 var _after_t := 0.0
+var _step_t := 0.0
 
 
 func setup() -> void:
@@ -129,6 +130,10 @@ func _physics_process(delta: float) -> void:
 		if input.length() > 0.1:
 			facing = input.normalized()
 			set_action("walk")
+			_step_t -= delta
+			if _step_t <= 0.0:
+				_step_t = 0.34
+				world.sfx("step")
 		else:
 			set_action("idle")
 	velocity += knock

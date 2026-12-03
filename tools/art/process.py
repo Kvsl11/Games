@@ -9,9 +9,25 @@ FEET_Y = 180
 TARGET_H = 166
 
 
-def key_out(img: Image.Image):
+def strip_grid(a):
+    """Apaga linhas de grade (colunas/linhas quase inteiras que não são magenta), pintando-as de magenta."""
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    mag = (r > 120) & (b > 120) & (g < np.minimum(r, b) * 0.6)
+    H, W = mag.shape
+    cols = (~mag).mean(0) > 0.95
+    rows = (~mag).mean(1) > 0.95
+    for x in np.where(cols)[0]:
+        a[:, max(0, x - 1):x + 2] = (255, 0, 255)
+    for y in np.where(rows)[0]:
+        a[max(0, y - 1):y + 2, :] = (255, 0, 255)
+    return a
+
+
+def key_out(img: Image.Image, grid=False):
     """Remove o fundo magenta (ligado às bordas + bolsões grandes). Retorna RGBA (numpy uint8)."""
     a = np.asarray(img.convert('RGB')).astype(np.float32)
+    if grid:
+        a = strip_grid(a.copy())
     r, g, b = a[..., 0], a[..., 1], a[..., 2]
     mag = (r > 120) & (b > 120) & (g < np.minimum(r, b) * 0.6) & (np.abs(r - b) < 110)
     lab, n = ndimage.label(mag)
@@ -70,7 +86,7 @@ def split_grid(rgba, cols, rows):
 
 def normalize_sheet(src_path, out_path, standing_rows=(0, 1, 2)):
     """Folha 4x3 da IA -> grade 4x3 de células 192x192, mesma escala, pés em (96,180)."""
-    rgba = key_out(Image.open(src_path))
+    rgba = key_out(Image.open(src_path), grid=True)
     cells = split_grid(rgba, 4, 3)
     boxes = []
     for m in cells:

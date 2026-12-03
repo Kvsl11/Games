@@ -41,6 +41,8 @@ var menu_buttons: Array = []  # [rect, id, rótulo, estilo]
 var dialog_text := ""
 var hurt_vignette := 0.0
 var last_hp := -1.0
+var npc_tex: Texture2D
+var lamp_tex: Texture2D
 
 
 func _ready() -> void:
@@ -52,6 +54,10 @@ func _ready() -> void:
 	fv.base_font = FONT_UI_FILE
 	fv.variation_opentype = {"wght": 700}
 	font = fv
+	if ResourceLoader.exists("res://assets/chars/priestess_walk.png"):
+		npc_tex = load("res://assets/chars/priestess_walk.png")
+	if ResourceLoader.exists("res://assets/props/checkpoint.png"):
+		lamp_tex = load("res://assets/props/checkpoint.png")
 
 
 # ------------------------------------------------------------------ API usada pelo mundo
@@ -176,7 +182,7 @@ func _touch(id: int, p: Vector2, pressed: bool) -> void:
 			G.move_input = Vector2.ZERO
 		return
 	# pausa
-	if Rect2(1000, 14, 50, 46).has_point(p):
+	if Rect2(1000, 14, 54, 54).has_point(p):
 		_open("pause")
 		return
 	for b in ACTION_BUTTONS:
@@ -185,7 +191,7 @@ func _touch(id: int, p: Vector2, pressed: bool) -> void:
 			btn_flash[b[2]] = 0.15
 			return
 	var it: Dictionary = world.current_interactable()
-	if not it.is_empty() and Rect2(800, 560, 170, 70).has_point(p):
+	if not it.is_empty() and Rect2(796, 560, 184, 70).has_point(p):
 		G.press("interact")
 		btn_flash["interact"] = 0.15
 		return
@@ -272,22 +278,22 @@ func _build_menu_buttons() -> void:
 	match menu:
 		"lamp":
 			menu_buttons = [
-				[Rect2(470, 250, 340, 64), "rest", "Descansar", "primary"],
-				[Rect2(470, 330, 340, 64), "level", "Fortalecer", "normal"],
-				[Rect2(470, 410, 340, 64), "travel", "Viajar", "normal"],
-				[Rect2(470, 490, 340, 64), "close", "Partir", "normal"],
+				[Rect2(470, 296, 340, 60), "rest", "Descansar", "primary"],
+				[Rect2(470, 372, 340, 60), "level", "Fortalecer", "normal"],
+				[Rect2(470, 448, 340, 60), "travel", "Viajar", "normal"],
+				[Rect2(470, 524, 340, 60), "close", "Partir", "normal"],
 			]
 		"level":
-			var y := 300.0
+			var y := 316.0
 			for s in [["vig", "Vigor (+vida)"], ["res", "Resistência (+estamina)"], ["forca", "Força (+dano)"]]:
-				menu_buttons.append([Rect2(390, y, 500, 60), "up_" + s[0], "%s   Nv %d" % [s[1], int(G.get(s[0]))], "normal"])
-				y += 74.0
+				menu_buttons.append([Rect2(390, y, 500, 56), "up_" + s[0], "%s   Nv %d" % [s[1], int(G.get(s[0]))], "normal"])
+				y += 70.0
 			menu_buttons.append([Rect2(540, y + 10, 200, 56), "back", "Voltar", "primary"])
 		"travel":
-			var y2 := 230.0
+			var y2 := 262.0
 			for id in G.lamps_found:
 				menu_buttons.append([Rect2(420, y2, 440, 60), "go_" + id, D.LAMPS[id]["name"], "normal"])
-				y2 += 72.0
+				y2 += 68.0
 			menu_buttons.append([Rect2(540, y2 + 10, 200, 56), "back", "Voltar", "primary"])
 		"dialog":
 			if G.quest_index >= D.QUESTS.size():
@@ -308,11 +314,11 @@ func _build_menu_buttons() -> void:
 						menu_buttons = [[Rect2(460, 560, 360, 56), "reward", "Receber recompensa", "primary"]]
 		"pause":
 			menu_buttons = [
-				[Rect2(490, 230, 300, 60), "resume", "Continuar", "primary"],
-				[Rect2(490, 305, 300, 56), "snd", "Som: " + ("ligado" if G.sound else "desligado"), "normal"],
-				[Rect2(490, 375, 300, 56), "mus", "Música: " + ("ligada" if G.music else "desligada"), "normal"],
-				[Rect2(490, 445, 300, 56), "vib", "Vibração: " + ("ligada" if G.vibration else "desligada"), "normal"],
-				[Rect2(490, 525, 300, 56), "quit", "Salvar e sair", "normal"],
+				[Rect2(490, 244, 300, 58), "resume", "Continuar", "primary"],
+				[Rect2(490, 316, 300, 54), "snd", "Som: " + ("ligado" if G.sound else "desligado"), "normal"],
+				[Rect2(490, 384, 300, 54), "mus", "Música: " + ("ligada" if G.music else "desligada"), "normal"],
+				[Rect2(490, 452, 300, 54), "vib", "Vibração: " + ("ligada" if G.vibration else "desligada"), "normal"],
+				[Rect2(490, 530, 300, 54), "quit", "Salvar e sair", "normal"],
 			]
 
 
@@ -368,52 +374,64 @@ func _draw() -> void:
 
 
 func _vignette(c: Color) -> void:
-	var w := 140.0
+	var w := 160.0
 	DU.vgrad(self, Rect2(0, 0, 1280, w), c, Color(c.r, c.g, c.b, 0.0))
 	DU.vgrad(self, Rect2(0, 720 - w, 1280, w), Color(c.r, c.g, c.b, 0.0), c)
 
 
 func _bar(r: Rect2, frac: float, col: Color, extra: float = 0.0, extra_col: Color = Color.ORANGE) -> void:
-	draw_rect(r.grow(2), Color(0, 0, 0, 0.75))
-	draw_rect(r, Color(0.1, 0.05, 0.06, 0.9))
+	# moldura de ferro com pontas ornamentadas
+	draw_rect(r.grow(4), DU.G_INK)
+	draw_rect(r.grow(3), DU.G_GOLD_DIM)
+	draw_rect(r.grow(2), DU.G_INK)
+	DU.vgrad(self, r, Color(0.12, 0.05, 0.06), Color(0.05, 0.02, 0.03))
 	if extra > 0.0:
 		draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(frac + extra, 0.0, 1.0), r.size.y)), extra_col)
-	draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(frac, 0.0, 1.0), r.size.y)), col)
-	draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(frac, 0.0, 1.0), r.size.y * 0.35)), Color(1, 1, 1, 0.15))
+	var fw := r.size.x * clampf(frac, 0.0, 1.0)
+	if fw > 1.0:
+		DU.vgrad(self, Rect2(r.position, Vector2(fw, r.size.y)), col.lightened(0.25), col.darkened(0.35))
+		draw_rect(Rect2(r.position + Vector2(0, 1), Vector2(fw, maxf(1.0, r.size.y * 0.25))), Color(1, 1, 1, 0.18))
+	DU.ornament(self, Vector2(r.position.x - 3, r.get_center().y), r.size.y * 0.75 + 4.0, DU.G_GOLD)
+	DU.ornament(self, Vector2(r.end.x + 3, r.get_center().y), r.size.y * 0.75 + 4.0, DU.G_GOLD)
 
 
 func _draw_bars(p) -> void:
+	# placa escura atrás do bloco de status
+	DU.vgrad(self, Rect2(0, 0, 520, 170), Color(0, 0, 0, 0.55), Color(0, 0, 0, 0.0))
 	var w = 300.0 + (p.max_hp - 100.0) * 0.8
-	_bar(Rect2(24, 22, w, 16), p.hp / p.max_hp, Color(0.72, 0.06, 0.12), p.rally / p.max_hp, Color(0.95, 0.55, 0.15))
-	_bar(Rect2(24, 46, 240.0 + (p.max_stamina - 100.0) * 0.8, 9), p.stamina / p.max_stamina, Color(0.75, 0.62, 0.25))
+	_bar(Rect2(34, 24, w, 15), p.hp / p.max_hp, Color(0.72, 0.06, 0.12), p.rally / p.max_hp, Color(0.95, 0.55, 0.15))
+	_bar(Rect2(34, 50, 240.0 + (p.max_stamina - 100.0) * 0.8, 8), p.stamina / p.max_stamina, Color(0.78, 0.66, 0.3))
 	# frascos de sangue
 	for i in D.VIALS:
-		var c := Vector2(36 + i * 22, 78)
+		var c := Vector2(42 + i * 26, 86)
 		var on: bool = i < p.vials
-		draw_rect(Rect2(c - Vector2(6, 8), Vector2(12, 16)), Color(0.6, 0.05, 0.1) if on else Color(0.2, 0.15, 0.15, 0.6))
-		draw_rect(Rect2(c - Vector2(3, 12), Vector2(6, 4)), Color(0.75, 0.7, 0.6) if on else Color(0.3, 0.3, 0.3, 0.6))
+		DU.icon(self, "heal", c, 13.0, Color(0.85, 0.82, 0.75, 0.9) if on else Color(0.35, 0.3, 0.3, 0.5))
+		if not on:
+			DU.rrect(self, Rect2(c + Vector2(-4, 2), Vector2(8, 5)), 2.0, Color(0.1, 0.08, 0.08))
 	# ecos de sangue
-	DU.text(self, FONT_TITLE, Vector2(150, 88), "%d ecos" % G.echoes, 26, TEXT, 5, INK)
+	DU.icon(self, "echo", Vector2(180, 84), 13.0, Color(0.8, 0.08, 0.15))
+	DU.text(self, FONT_TITLE, Vector2(196, 94), "%d" % G.echoes, 28, TEXT, 6, INK)
 	if echo_pop > 0.0:
-		DU.text(self, FONT_TITLE, Vector2(150, 116), "+%d" % echo_pop_val, 22, Color(1.0, 0.4, 0.45, minf(1.0, echo_pop)), 4, INK)
+		DU.text(self, FONT_TITLE, Vector2(196, 122), "+%d ecos" % echo_pop_val, 20, Color(1.0, 0.4, 0.45, minf(1.0, echo_pop)), 4, INK)
 
 
 func _draw_quest() -> void:
-	var x := 24.0
-	var y := 130.0
+	var x := 34.0
+	var y := 142.0
 	if G.quest_index >= D.QUESTS.size():
-		DU.text(self, font, Vector2(x, y), "Todas as caçadas concluídas", 14, GOLD, 4, INK)
+		DU.text(self, font, Vector2(x, y), "Todas as caçadas concluídas", 13, DU.G_GOLD, 4, INK)
 		return
 	var q := G.current_quest()
+	DU.ornament(self, Vector2(x - 12, y - 6), 6.0, DU.G_GOLD)
 	match G.quest_state:
 		0:
-			DU.text(self, font, Vector2(x, y), "Fale com a Sacerdotisa na Praça", 14, GOLD, 4, INK)
+			DU.text(self, font, Vector2(x, y), "Fale com a Sacerdotisa na Praça", 13, DU.G_GOLD, 4, INK)
 		1:
-			DU.text(self, FONT_TITLE, Vector2(x, y), q["title"], 22, GOLD, 4, INK)
-			DU.text(self, font, Vector2(x, y + 22), "%s  %d/%d" % [q["desc"], G.quest_progress, int(q["count"])], 12, TEXT, 4, INK)
+			DU.text(self, FONT_TITLE, Vector2(x, y), q["title"], 22, DU.G_GOLD, 5, INK)
+			DU.text(self, font, Vector2(x, y + 22), "%s  —  %d/%d" % [q["desc"], G.quest_progress, int(q["count"])], 11, TEXT, 4, INK)
 		_:
-			DU.text(self, FONT_TITLE, Vector2(x, y), q["title"] + " — cumprida", 22, GOLD, 4, INK)
-			DU.text(self, font, Vector2(x, y + 22), "Volte à Sacerdotisa na Praça da Lamparina", 12, TEXT, 4, INK)
+			DU.text(self, FONT_TITLE, Vector2(x, y), q["title"] + " — cumprida", 22, DU.G_GOLD, 5, INK)
+			DU.text(self, font, Vector2(x, y + 22), "Volte à Sacerdotisa na Praça da Lamparina", 11, TEXT, 4, INK)
 
 
 func _objective() -> Vector2:
@@ -425,32 +443,42 @@ func _objective() -> Vector2:
 
 
 func _draw_minimap(p) -> void:
-	var origin := Vector2(1070, 70)
-	var k := 190.0 / D.WORLD_SIZE.x
+	var origin := Vector2(1072, 34)
+	var k := 180.0 / D.WORLD_SIZE.x
 	var size := D.WORLD_SIZE * k
-	draw_rect(Rect2(origin - Vector2(4, 4), size + Vector2(8, 8)), Color(0, 0, 0, 0.7))
-	draw_rect(Rect2(origin, size), Color(0.06, 0.08, 0.06, 0.85))
-	var cols := {"praca": Color(0.3, 0.28, 0.32), "bairro": Color(0.22, 0.2, 0.25), "cemiterio": Color(0.2, 0.18, 0.15),
-		"catedral": Color(0.25, 0.25, 0.3), "mansao": Color(0.3, 0.12, 0.15), "floresta": Color(0.08, 0.16, 0.08)}
+	var frame := Rect2(origin, size)
+	DU.rrect(self, frame.grow(7), 6.0, DU.G_INK)
+	DU.rrect(self, frame.grow(5), 5.0, DU.G_GOLD_DIM)
+	DU.rrect(self, frame.grow(3), 4.0, DU.G_INK)
+	draw_rect(frame, Color(0.07, 0.06, 0.05, 0.92))
+	var cols := {"praca": Color(0.32, 0.27, 0.24), "bairro": Color(0.22, 0.19, 0.2), "cemiterio": Color(0.18, 0.17, 0.14),
+		"catedral": Color(0.24, 0.23, 0.27), "mansao": Color(0.3, 0.12, 0.13), "floresta": Color(0.09, 0.14, 0.09)}
 	for key in cols:
 		var r: Rect2 = D.DISTRICTS[key]["rect"]
 		draw_rect(Rect2(origin + r.position * k, r.size * k), cols[key])
 	for id in D.LAMPS:
-		var lc := GOLD if id in G.lamps_found else Color(0.5, 0.45, 0.35)
-		draw_circle(origin + (D.LAMPS[id]["pos"] as Vector2) * k, 3.0, lc)
+		var lc := DU.G_GOLD if id in G.lamps_found else Color(0.45, 0.4, 0.32)
+		DU.ornament(self, origin + (D.LAMPS[id]["pos"] as Vector2) * k, 4.0, lc)
 	var obj := _objective()
 	if obj != Vector2.INF:
-		draw_circle(origin + obj * k, 4.0 + sin(t * 5.0) * 1.5, Color(1.0, 0.3, 0.3))
+		var op: Vector2 = origin + obj * k
+		draw_arc(op, 5.0 + sin(t * 5.0) * 1.5, 0, TAU, 16, Color(1.0, 0.3, 0.3), 2.0)
 	for e in world.nearby_enemies(p.global_position, 700.0):
 		if not e.dead:
 			draw_circle(origin + e.global_position * k, 1.6 if not e.is_boss else 3.5, Color(0.9, 0.2, 0.2))
 	var pp: Vector2 = origin + p.global_position * k
 	var f: Vector2 = p.facing
 	draw_colored_polygon(PackedVector2Array([pp + f * 6.0, pp + f.rotated(2.5) * 4.0, pp + f.rotated(-2.5) * 4.0]), Color.WHITE)
+	for corner in [frame.position, Vector2(frame.end.x, frame.position.y), frame.end, Vector2(frame.position.x, frame.end.y)]:
+		DU.ornament(self, corner, 6.0, DU.G_GOLD)
+	var dname: String = D.DISTRICTS[world.district]["name"] if world.district != "" else "Velmora"
+	DU.text_c(self, font, frame.get_center().x, frame.end.y + 22.0, dname, 11, DU.G_GOLD, 4, INK)
 	# botão de pausa
-	DU.rrect(self, Rect2(1000, 14, 50, 46), 8.0, Color(0, 0, 0, 0.55))
-	draw_rect(Rect2(1015, 26, 6, 22), TEXT)
-	draw_rect(Rect2(1029, 26, 6, 22), TEXT)
+	var pr := Rect2(1004, 18, 46, 46)
+	DU.rrect(self, pr.grow(2), 6.0, DU.G_GOLD_DIM)
+	DU.rrect_grad(self, pr, 5.0, Color("2c1a1c"), Color("100709"))
+	draw_rect(Rect2(1018, 30, 6, 22), TEXT)
+	draw_rect(Rect2(1030, 30, 6, 22), TEXT)
 
 
 func _draw_objective_arrow(p) -> void:
@@ -463,25 +491,38 @@ func _draw_objective_arrow(p) -> void:
 	var screen := Rect2(Vector2(60, 60), SCREEN - Vector2(120, 120))
 	var dist = int(p.global_position.distance_to(obj) / 10.0)
 	if screen.has_point(sp):
-		var y := sp.y - 150.0 + sin(t * 4.0) * 5.0
-		draw_colored_polygon(PackedVector2Array([Vector2(sp.x, y + 14), Vector2(sp.x - 10, y), Vector2(sp.x + 10, y)]), Color(1, 0.75, 0.3, 0.9))
+		var y := sp.y - 175.0 + sin(t * 4.0) * 5.0
+		DU.ornament(self, Vector2(sp.x, y), 11.0, Color(1, 0.75, 0.3, 0.95))
 		return
 	var dir := (sp - center).normalized()
-	var edge := center + dir * 300.0
-	edge.x = clampf(center.x + dir.x * 560.0, 80.0, 1200.0)
-	edge.y = clampf(center.y + dir.y * 290.0, 90.0, 560.0)
+	var edge := Vector2(clampf(center.x + dir.x * 560.0, 80.0, 1200.0), clampf(center.y + dir.y * 290.0, 110.0, 540.0))
 	var a := dir.angle()
-	var pts = PackedVector2Array([edge + Vector2.from_angle(a) * 18.0, edge + Vector2.from_angle(a + 2.4) * 12.0, edge + Vector2.from_angle(a - 2.4) * 12.0])
-	draw_colored_polygon(pts, Color(1, 0.75, 0.3, 0.85))
-	DU.text_c(self, font, edge.x, edge.y + 30.0, "%dm" % dist, 12, TEXT, 4, INK)
+	draw_circle(edge, 22.0, Color(0, 0, 0, 0.5))
+	draw_arc(edge, 22.0, 0, TAU, 24, DU.G_GOLD_DIM, 1.5)
+	var pts = PackedVector2Array([edge + Vector2.from_angle(a) * 16.0, edge + Vector2.from_angle(a + 2.5) * 11.0, edge + Vector2.from_angle(a - 2.5) * 11.0])
+	draw_colored_polygon(pts, Color(1, 0.75, 0.3, 0.95))
+	DU.text_c(self, font, edge.x, edge.y + 40.0, "%dm" % dist, 11, TEXT, 4, INK)
 
 
 func _draw_boss() -> void:
 	if boss_ref == null or not is_instance_valid(boss_ref) or boss_ref.dead or not boss_ref.aggro:
 		return
-	var r := Rect2(290, 650, 700, 14)
-	DU.text_c(self, FONT_TITLE, 640, 640, boss_ref.def["name"], 28, TEXT, 6, INK)
-	_bar(r, boss_ref.hp / boss_ref.max_hp, Color(0.6, 0.05, 0.1))
+	DU.vgrad(self, Rect2(0, 560, 1280, 160), Color(0, 0, 0, 0.0), Color(0, 0, 0, 0.6))
+	DU.text_c(self, FONT_TITLE, 640, 628, boss_ref.def["name"], 32, TEXT, 7, INK)
+	_bar(Rect2(300, 642, 680, 12), boss_ref.hp / boss_ref.max_hp, Color(0.62, 0.05, 0.1))
+
+
+func _action_button(c: Vector2, r: float, icon: String, label: String, usable: bool, lit: bool) -> void:
+	draw_circle(c + Vector2(0, 4), r + 4.0, Color(0, 0, 0, 0.45))
+	draw_circle(c, r + 4.0, DU.G_INK)
+	draw_arc(c, r + 2.5, 0, TAU, 48, DU.G_GOLD if usable else DU.G_GOLD_DIM, 2.0, true)
+	for i in 6:
+		var k := float(i) / 6.0
+		draw_circle(c, r * (1.0 - k * 0.5), Color(0.16, 0.05, 0.07, 0.75).lerp(Color(0.05, 0.02, 0.03, 0.85), k) if not lit else Color(0.45, 0.08, 0.12, 0.9))
+	draw_arc(c, r - 5.0, PI * 1.15, PI * 1.85, 16, Color(1, 0.9, 0.7, 0.15), 3.0, true)
+	var col := Color(0.93, 0.86, 0.72) if usable else Color(0.5, 0.45, 0.42, 0.6)
+	DU.icon(self, icon, c + Vector2(0, -4), r * 0.55, col)
+	DU.text_c(self, font, c.x, c.y + r * 0.62 + 4.0, label, 10 if r < 50.0 else 12, col, 3, INK)
 
 
 func _draw_controls(p) -> void:
@@ -489,101 +530,103 @@ func _draw_controls(p) -> void:
 		return
 	# joystick
 	if joy_id != -99:
-		draw_circle(joy_origin, 74.0, Color(1, 1, 1, 0.08))
-		draw_arc(joy_origin, 74.0, 0, TAU, 40, Color(1, 1, 1, 0.25), 2.0)
+		draw_circle(joy_origin, 74.0, Color(0, 0, 0, 0.25))
+		draw_arc(joy_origin, 74.0, 0, TAU, 48, Color(DU.G_GOLD.r, DU.G_GOLD.g, DU.G_GOLD.b, 0.5), 2.0, true)
 		var knob := joy_origin + (joy_pos - joy_origin).limit_length(70.0)
-		draw_circle(knob, 30.0, Color(1, 1, 1, 0.25))
+		draw_circle(knob, 30.0, Color(0.15, 0.05, 0.07, 0.8))
+		draw_arc(knob, 30.0, 0, TAU, 32, DU.G_GOLD, 2.0, true)
 	else:
-		draw_arc(Vector2(170, 560), 74.0, 0, TAU, 40, Color(1, 1, 1, 0.12), 2.0)
-		DU.text_c(self, font, 170, 566, "mover", 12, Color(1, 1, 1, 0.3))
+		draw_arc(Vector2(170, 560), 74.0, 0, TAU, 48, Color(DU.G_GOLD.r, DU.G_GOLD.g, DU.G_GOLD.b, 0.22), 2.0, true)
+		DU.text_c(self, font, 170, 566, "mover", 11, Color(1, 1, 1, 0.3))
 	for b in ACTION_BUTTONS:
-		var c: Vector2 = b[0]
-		var r: float = b[1]
 		var lit: bool = btn_flash.get(b[2], 0.0) > 0.0
 		var usable := true
+		var icon: String = b[2]
+		var label: String = b[3]
 		if b[2] == "heal":
 			usable = p.vials > 0
+			label = "Frasco %d" % p.vials
 		elif b[2] == "special":
 			usable = p.stamina >= float(p.cls["special_cost"])
-		draw_circle(c, r + 3.0, Color(GOLD.r, GOLD.g, GOLD.b, 0.55 if usable else 0.2))
-		draw_circle(c, r, Color(0.25, 0.04, 0.07, 0.85) if lit else Color(0.08, 0.03, 0.04, 0.7))
-		var label: String = b[3]
-		if b[2] == "special":
+			icon = p.cls["special"]
 			label = p.cls["special_name"]
-		elif b[2] == "heal":
-			label = "Frasco %d" % p.vials
-		DU.text_c(self, font, c.x, c.y + 5.0, label, 13 if r < 50.0 else 16, TEXT if usable else Color(1, 1, 1, 0.35), 4, INK)
+		_action_button(b[0], b[1], icon, label, usable, lit)
 	var it: Dictionary = world.current_interactable()
 	if not it.is_empty():
-		var rr := Rect2(800, 560, 170, 70)
-		DU.rrect(self, rr.grow(3), 12.0, GOLD)
-		DU.rrect(self, rr, 10.0, Color(0.12, 0.05, 0.06, 0.92))
-		DU.text_c(self, font, rr.get_center().x, rr.get_center().y + 6.0, it["label"], 16, TEXT, 4, INK)
+		var rr := Rect2(800, 566, 176, 58)
+		DU.gothic_button(self, rr, it["label"], font, 15, true, btn_flash.get("interact", 0.0) > 0.0)
 
 
 func _draw_banner() -> void:
 	if banner_t <= 0.0:
 		return
 	var a := clampf(minf(banner_t, 4.0 - banner_t) * 1.5, 0.0, 1.0)
-	DU.vgrad(self, Rect2(0, 250, 1280, 60), Color(0, 0, 0, 0.0), Color(0, 0, 0, 0.55 * a))
-	DU.vgrad(self, Rect2(0, 310, 1280, 60), Color(0, 0, 0, 0.55 * a), Color(0, 0, 0, 0.0))
-	DU.text_c(self, FONT_TITLE, 640, 318, banner_text, 52, Color(TEXT.r, TEXT.g, TEXT.b, a), 8, Color(0, 0, 0, a))
+	DU.vgrad(self, Rect2(0, 240, 1280, 70), Color(0, 0, 0, 0.0), Color(0, 0, 0, 0.6 * a))
+	DU.vgrad(self, Rect2(0, 310, 1280, 70), Color(0, 0, 0, 0.6 * a), Color(0, 0, 0, 0.0))
+	DU.text_c(self, FONT_TITLE, 640, 318, banner_text, 56, Color(TEXT.r, TEXT.g, TEXT.b, a), 8, Color(0, 0, 0, a))
+	DU.divider(self, 640, 336, 220.0, Color(DU.G_GOLD.r, DU.G_GOLD.g, DU.G_GOLD.b, a))
 	if banner_sub != "":
-		DU.text_c(self, font, 640, 350, banner_sub, 16, Color(GOLD.r, GOLD.g, GOLD.b, a), 4, Color(0, 0, 0, a))
+		DU.text_c(self, font, 640, 366, banner_sub, 15, Color(DU.G_GOLD.r, DU.G_GOLD.g, DU.G_GOLD.b, a), 4, Color(0, 0, 0, a))
 
 
 func _draw_toasts() -> void:
-	var y := 200.0
+	var y := 196.0
 	for tt in toasts:
 		var a = clampf(float(tt[1]), 0.0, 1.0)
-		DU.text_c(self, font, 640, y, String(tt[0]), 15, Color(TEXT.r, TEXT.g, TEXT.b, a), 4, Color(0, 0, 0, a))
-		y += 26.0
+		var w: float = font.get_string_size(String(tt[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 50.0
+		DU.rrect(self, Rect2(640 - w * 0.5, y - 19, w, 28), 4.0, Color(0, 0, 0, 0.55 * a))
+		DU.text_c(self, font, 640, y, String(tt[0]), 14, Color(TEXT.r, TEXT.g, TEXT.b, a), 4, Color(0, 0, 0, a))
+		y += 34.0
 
 
 func _draw_death() -> void:
 	var a := clampf(death_t / 1.2, 0.0, 1.0)
-	draw_rect(Rect2(0, 0, 1280, 720), Color(0, 0, 0, 0.55 * a))
-	DU.vgrad(self, Rect2(0, 290, 1280, 70), Color(0, 0, 0, 0.0), Color(0, 0, 0, 0.7 * a))
-	DU.vgrad(self, Rect2(0, 360, 1280, 70), Color(0, 0, 0, 0.7 * a), Color(0, 0, 0, 0.0))
-	DU.text_c(self, FONT_TITLE, 640, 390, "VOCÊ PERECEU", 96, Color(0.75, 0.05, 0.1, a), 0)
+	draw_rect(Rect2(0, 0, 1280, 720), Color(0.05, 0, 0.01, 0.6 * a))
+	DU.vgrad(self, Rect2(0, 280, 1280, 80), Color(0, 0, 0, 0.0), Color(0, 0, 0, 0.8 * a))
+	DU.vgrad(self, Rect2(0, 360, 1280, 80), Color(0, 0, 0, 0.8 * a), Color(0, 0, 0, 0.0))
+	DU.text_c(self, FONT_TITLE, 640, 392, "VOCÊ PERECEU", 104, Color(0.72, 0.04, 0.08, a), 0)
 	if G.echoes > 0:
-		DU.text_c(self, font, 640, 440, "Seus ecos ficaram onde você caiu", 15, Color(TEXT.r, TEXT.g, TEXT.b, a * 0.8))
+		DU.text_c(self, font, 640, 446, "Seus ecos de sangue ficaram onde você caiu", 14, Color(TEXT.r, TEXT.g, TEXT.b, a * 0.8))
 
 
 func _panel(r: Rect2) -> void:
-	draw_rect(Rect2(0, 0, 1280, 720), Color(0, 0, 0, 0.6))
-	DU.rrect(self, r.grow(3), 16.0, Color(GOLD.r, GOLD.g, GOLD.b, 0.8))
-	DU.rrect(self, r.grow(1), 15.0, INK)
-	DU.rrect_grad(self, r, 14.0, Color("2a1218"), Color("0e0406"))
+	DU.gothic_panel(self, r)
 
 
 func _draw_menu() -> void:
 	match menu:
 		"lamp", "level", "travel":
-			_panel(Rect2(330, 110, 620, 520))
+			_panel(Rect2(330, 100, 620, 540))
+			if lamp_tex != null:
+				var lh: float = 150.0
+				var lw: float = lh * lamp_tex.get_width() / lamp_tex.get_height()
+				draw_texture_rect(lamp_tex, Rect2(360, 300, lw, lh), false, Color(1, 1, 1, 0.85))
+				draw_texture_rect(lamp_tex, Rect2(920 - lw, 300, lw, lh), false, Color(1, 1, 1, 0.85))
 			var title: String = D.LAMPS[menu_lamp]["name"] if menu == "lamp" else ("Fortalecer" if menu == "level" else "Viajar")
-			DU.text_c(self, FONT_TITLE, 640, 180, title, 48, GOLD, 7, INK)
+			DU.text_c(self, FONT_TITLE, 640, 214, title, 44, DU.G_GOLD, 7, INK)
+			DU.divider(self, 640, 230, 200.0)
 			if menu == "level":
-				DU.text_c(self, font, 640, 220, "Nível %d  •  custo %d ecos  •  você tem %d" % [G.level, G.level_cost(), G.echoes], 15, TEXT)
-				DU.text_c(self, font, 640, 250, "Vida %d  •  Estamina %d  •  Dano %d" % [int(G.max_hp()), int(G.max_stamina()), int(G.damage())], 14, Color(1, 1, 1, 0.6))
+				DU.text_c(self, font, 640, 262, "Nível %d  •  custo %d ecos  •  você tem %d" % [G.level, G.level_cost(), G.echoes], 14, TEXT)
+				DU.text_c(self, font, 640, 286, "Vida %d  •  Estamina %d  •  Dano %d" % [int(G.max_hp()), int(G.max_stamina()), int(G.damage())], 13, Color(1, 1, 1, 0.6))
 			elif menu == "lamp":
-				DU.text_c(self, font, 640, 222, "Descansar recupera vida e frascos, mas os monstros voltam.", 13, Color(1, 1, 1, 0.65))
+				DU.text_c(self, font, 640, 262, "Descansar recupera vida e frascos, mas os monstros voltam.", 12, Color(1, 1, 1, 0.65))
 		"dialog":
-			_panel(Rect2(180, 300, 920, 340))
-			DU.text(self, FONT_TITLE, Vector2(220, 358), "Sacerdotisa Ilsa", 36, GOLD, 6, INK)
+			_panel(Rect2(150, 290, 980, 360))
+			if npc_tex != null:
+				var src := Rect2(0, 0, npc_tex.get_width() / 4.0, npc_tex.get_height() / 3.0)
+				draw_texture_rect_region(npc_tex, Rect2(160, 200, 260, 260), src)
+			DU.text(self, FONT_TITLE, Vector2(420, 350), "Sacerdotisa Ilsa", 38, DU.G_GOLD, 6, INK)
 			var q := G.current_quest()
 			if not q.is_empty():
-				DU.text(self, font, Vector2(560, 352), q["title"], 15, Color(1, 1, 1, 0.6))
-			_wrapped(dialog_text, Vector2(220, 400), 840.0, 17)
+				DU.text(self, font, Vector2(760, 344), q["title"], 13, Color(1, 1, 1, 0.55))
+			draw_line(Vector2(420, 362), Vector2(1090, 362), DU.G_GOLD_DIM, 1.0)
+			_wrapped(dialog_text, Vector2(420, 396), 660.0, 16)
 		"pause":
-			_panel(Rect2(430, 140, 420, 480))
-			DU.text_c(self, FONT_TITLE, 640, 205, "Pausado", 52, GOLD, 7, INK)
+			_panel(Rect2(430, 130, 420, 500))
+			DU.text_c(self, FONT_TITLE, 640, 196, "Pausado", 52, DU.G_GOLD, 7, INK)
+			DU.divider(self, 640, 214, 140.0)
 	for b in menu_buttons:
-		var r: Rect2 = b[0]
-		var primary: bool = b[3] == "primary"
-		DU.rrect(self, r.grow(2), 10.0, GOLD if primary else Color(GOLD.r, GOLD.g, GOLD.b, 0.5))
-		DU.rrect_grad(self, r, 9.0, Color("8f1426") if primary else Color("3a2228"), Color("400810") if primary else Color("1a0c10"))
-		DU.text_c(self, font, r.get_center().x, r.get_center().y + 6.0, String(b[2]), 17, TEXT, 4, INK)
+		DU.gothic_button(self, b[0], String(b[2]), font, 16, b[3] == "primary")
 
 
 func _wrapped(text: String, pos: Vector2, width: float, size: int) -> void:

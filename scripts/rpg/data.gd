@@ -121,6 +121,8 @@ const LAMPS := {
 	"mansao": {"name": "Jardim da Mansão", "pos": Vector2(2700, 1800)},
 }
 const NPC_POS := Vector2(2070, 1660)
+# lagos: [centro, raio x, raio y]
+const LAKES := [[Vector2(2950, 3020), 300.0, 170.0], [Vector2(1450, 2950), 180.0, 110.0], [Vector2(3300, 2050), 190.0, 70.0]]
 const BOSS_ALPHA_POS := Vector2(2150, 3150)
 const BOSS_COUNTESS_POS := Vector2(3280, 1250)
 

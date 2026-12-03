@@ -153,10 +153,10 @@ func _draw() -> void:
 	_arrow_button(Rect2(470, 150, 60, 44), "rot", "girar")
 
 	# painel de opções à direita (fora da arte principal)
-	var panel := Rect2(640, 24, 616, 672)
-	DU.rrect(self, panel.grow(2), 16.0, Color(GOLD.r, GOLD.g, GOLD.b, 0.7))
-	DU.rrect_grad(self, panel, 14.0, Color(0.1, 0.04, 0.05, 0.93), Color(0.04, 0.01, 0.02, 0.96))
-	DU.text_c(self, FONT_TITLE, 948, 78, "Criar Caçador", 46, GOLD, 7, INK)
+	var panel := Rect2(644, 26, 610, 668)
+	DU.gothic_panel(self, panel, false)
+	DU.text_c(self, FONT_TITLE, 948, 80, "Criar Caçador", 46, DU.G_GOLD, 7, INK)
+	DU.divider(self, 948, 96, 200.0)
 
 	var y := 112.0
 	DU.text(self, font, Vector2(670, y + 14), "CLASSE", 13, GOLD)
@@ -181,23 +181,19 @@ func _draw() -> void:
 	y = _swatches("CABELO", D.HAIR_COLORS, "hair", G.hair, y, false)
 	y = _swatches("CASACO", D.COAT_COLORS, "coat", G.coat, y, false)
 
-	var start := Rect2(760, 612, 376, 62)
-	DU.rrect(self, start.grow(3), 12.0, GOLD)
-	DU.rrect_grad(self, start, 10.0, Color("a3162b"), Color("4e0812"))
-	DU.text_c(self, font, start.get_center().x, start.get_center().y + 7, "Começar a Caçada", 20, TEXT, 5, INK)
+	var start := Rect2(760, 614, 376, 58)
+	DU.gothic_button(self, start, "Começar a Caçada", font, 19, true)
 	buttons.append([start, "start"])
 	_arrow_button(Rect2(24, 24, 96, 40), "back", "voltar")
 
 
 func _choice(r: Rect2, id: String, label: String, on: bool) -> void:
-	DU.rrect(self, r.grow(2), 9.0, GOLD if on else Color(GOLD.r, GOLD.g, GOLD.b, 0.35))
-	DU.rrect_grad(self, r, 8.0, Color("7a1222") if on else Color("2a1a1e"), Color("3a0810") if on else Color("140a0c"))
-	DU.text_c(self, font, r.get_center().x, r.get_center().y + 6, label, 15, TEXT, 4, INK)
+	DU.gothic_button(self, r, label, font, 14, on)
 	buttons.append([r, id])
 
 
 func _swatches(title: String, cols: Array, key: String, sel: int, y: float, skin: bool) -> float:
-	DU.text(self, font, Vector2(670, y + 14), title, 13, GOLD)
+	DU.text(self, font, Vector2(674, y + 14), title, 12, DU.G_GOLD)
 	y += 24.0
 	for i in cols.size():
 		var c: Color = cols[i]
@@ -206,7 +202,8 @@ func _swatches(title: String, cols: Array, key: String, sel: int, y: float, skin
 			c.a = 1.0
 		var r := Rect2(670 + i * 56, y, 46, 40)
 		if i == sel:
-			DU.rrect(self, r.grow(4), 8.0, GOLD)
+			DU.rrect(self, r.grow(4), 6.0, DU.G_GOLD)
+			DU.ornament(self, Vector2(r.get_center().x, r.end.y + 9), 5.0, DU.G_GOLD)
 		DU.rrect(self, r.grow(1), 7.0, INK)
 		DU.rrect(self, r, 6.0, c)
 		DU.rrect(self, Rect2(r.position + Vector2(4, 3), Vector2(r.size.x - 8, 10)), 4.0, Color(1, 1, 1, 0.15))
@@ -215,9 +212,10 @@ func _swatches(title: String, cols: Array, key: String, sel: int, y: float, skin
 
 
 func _arrow_button(r: Rect2, id: String, label: String) -> void:
-	DU.rrect(self, r.grow(1), 8.0, Color(GOLD.r, GOLD.g, GOLD.b, 0.6))
-	DU.rrect(self, r, 7.0, Color(0.1, 0.04, 0.05, 0.9))
-	DU.text_c(self, font, r.get_center().x, r.get_center().y + 6, label, 15, TEXT)
+	DU.rrect(self, r.grow(3), 6.0, DU.G_GOLD_DIM)
+	DU.rrect(self, r.grow(1), 5.0, DU.G_INK)
+	DU.rrect_grad(self, r, 4.0, Color("2c1a1c"), Color("100709"))
+	DU.text_c(self, font, r.get_center().x, r.get_center().y + 6, label, 14, TEXT)
 	buttons.append([r, id])
 
 
