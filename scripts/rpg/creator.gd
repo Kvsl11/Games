@@ -34,7 +34,7 @@ func _ready() -> void:
 	preview = Sprite2D.new()
 	preview.hframes = 4
 	preview.vframes = 3
-	preview.position = Vector2(330, 560)
+	preview.position = Vector2(300, 470)
 	preview.scale = Vector2(1.9, 1.9)
 	preview.offset = Vector2(0, -84)
 	preview_mat = ShaderMaterial.new()
@@ -142,7 +142,7 @@ func _draw() -> void:
 	else:
 		DU.vgrad(self, Rect2(0, 0, 1280, 720), Color("1a0a0e"), Color("060204"))
 	# prévia do personagem num pedestal iluminado
-	var base := Vector2(330, 562)
+	var base := Vector2(300, 472)
 	for i in 5:
 		DU.ellipse(self, base, 150.0 - i * 22.0, 34.0 - i * 5.0, Color(1.0, 0.7, 0.35, 0.05 + i * 0.03))
 	if preview.texture == null:

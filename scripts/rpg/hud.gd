@@ -380,6 +380,16 @@ func _vignette(c: Color) -> void:
 
 
 func _bar(r: Rect2, frac: float, col: Color, extra: float = 0.0, extra_col: Color = Color.ORANGE) -> void:
+	if DU.ui_tex("res://assets/ui/frames/bar.png") != null:
+		var fr := Rect2(r.position - Vector2(r.size.y * 1.6, r.size.y * 0.75), r.size + Vector2(r.size.y * 3.2, r.size.y * 1.5))
+		DU.frame(self, "bar", fr, 0.0)
+		if extra > 0.0:
+			draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(frac + extra, 0.0, 1.0), r.size.y)), extra_col)
+		var fw2 := r.size.x * clampf(frac, 0.0, 1.0)
+		if fw2 > 1.0:
+			DU.vgrad(self, Rect2(r.position, Vector2(fw2, r.size.y)), col.lightened(0.25), col.darkened(0.35))
+			draw_rect(Rect2(r.position + Vector2(0, 1), Vector2(fw2, maxf(1.0, r.size.y * 0.25))), Color(1, 1, 1, 0.18))
+		return
 	# moldura de ferro com pontas ornamentadas
 	draw_rect(r.grow(4), DU.G_INK)
 	draw_rect(r.grow(3), DU.G_GOLD_DIM)
@@ -405,11 +415,9 @@ func _draw_bars(p) -> void:
 	for i in D.VIALS:
 		var c := Vector2(42 + i * 26, 86)
 		var on: bool = i < p.vials
-		DU.icon(self, "heal", c, 13.0, Color(0.85, 0.82, 0.75, 0.9) if on else Color(0.35, 0.3, 0.3, 0.5))
-		if not on:
-			DU.rrect(self, Rect2(c + Vector2(-4, 2), Vector2(8, 5)), 2.0, Color(0.1, 0.08, 0.08))
+		DU.icon_art(self, "heal", c, 14.0, Color(1, 1, 1, 1.0) if on else Color(0.3, 0.3, 0.3, 0.45))
 	# ecos de sangue
-	DU.icon(self, "echo", Vector2(180, 84), 13.0, Color(0.8, 0.08, 0.15))
+	DU.icon_art(self, "echo", Vector2(182, 84), 14.0, Color(1, 1, 1))
 	DU.text(self, FONT_TITLE, Vector2(196, 94), "%d" % G.echoes, 28, TEXT, 6, INK)
 	if echo_pop > 0.0:
 		DU.text(self, FONT_TITLE, Vector2(196, 122), "+%d ecos" % echo_pop_val, 20, Color(1.0, 0.4, 0.45, minf(1.0, echo_pop)), 4, INK)
@@ -422,7 +430,7 @@ func _draw_quest() -> void:
 		DU.text(self, font, Vector2(x, y), "Todas as caçadas concluídas", 13, DU.G_GOLD, 4, INK)
 		return
 	var q := G.current_quest()
-	DU.ornament(self, Vector2(x - 12, y - 6), 6.0, DU.G_GOLD)
+	DU.icon_art(self, "quest", Vector2(x - 12, y - 6), 11.0, Color(1, 1, 1))
 	match G.quest_state:
 		0:
 			DU.text(self, font, Vector2(x, y), "Fale com a Sacerdotisa na Praça", 13, DU.G_GOLD, 4, INK)
@@ -447,10 +455,10 @@ func _draw_minimap(p) -> void:
 	var k := 180.0 / D.WORLD_SIZE.x
 	var size := D.WORLD_SIZE * k
 	var frame := Rect2(origin, size)
-	DU.rrect(self, frame.grow(7), 6.0, DU.G_INK)
-	DU.rrect(self, frame.grow(5), 5.0, DU.G_GOLD_DIM)
-	DU.rrect(self, frame.grow(3), 4.0, DU.G_INK)
-	draw_rect(frame, Color(0.07, 0.06, 0.05, 0.92))
+	var framed := DU.frame(self, "minimap", frame.grow(16), 34.0)
+	if not framed:
+		DU.rrect(self, frame.grow(3), 4.0, DU.G_INK)
+	draw_rect(frame, Color(0.07, 0.06, 0.05, 0.95))
 	var cols := {"praca": Color(0.32, 0.27, 0.24), "bairro": Color(0.22, 0.19, 0.2), "cemiterio": Color(0.18, 0.17, 0.14),
 		"catedral": Color(0.24, 0.23, 0.27), "mansao": Color(0.3, 0.12, 0.13), "floresta": Color(0.09, 0.14, 0.09)}
 	for key in cols:
@@ -469,16 +477,13 @@ func _draw_minimap(p) -> void:
 	var pp: Vector2 = origin + p.global_position * k
 	var f: Vector2 = p.facing
 	draw_colored_polygon(PackedVector2Array([pp + f * 6.0, pp + f.rotated(2.5) * 4.0, pp + f.rotated(-2.5) * 4.0]), Color.WHITE)
-	for corner in [frame.position, Vector2(frame.end.x, frame.position.y), frame.end, Vector2(frame.position.x, frame.end.y)]:
-		DU.ornament(self, corner, 6.0, DU.G_GOLD)
+	if not framed:
+		for corner in [frame.position, Vector2(frame.end.x, frame.position.y), frame.end, Vector2(frame.position.x, frame.end.y)]:
+			DU.ornament(self, corner, 6.0, DU.G_GOLD)
 	var dname: String = D.DISTRICTS[world.district]["name"] if world.district != "" else "Velmora"
-	DU.text_c(self, font, frame.get_center().x, frame.end.y + 22.0, dname, 11, DU.G_GOLD, 4, INK)
+	DU.text_c(self, font, frame.get_center().x, frame.end.y + 34.0, dname, 11, DU.G_GOLD, 4, INK)
 	# botão de pausa
-	var pr := Rect2(1004, 18, 46, 46)
-	DU.rrect(self, pr.grow(2), 6.0, DU.G_GOLD_DIM)
-	DU.rrect_grad(self, pr, 5.0, Color("2c1a1c"), Color("100709"))
-	draw_rect(Rect2(1018, 30, 6, 22), TEXT)
-	draw_rect(Rect2(1030, 30, 6, 22), TEXT)
+	DU.icon_art(self, "pause", Vector2(1026, 41), 24.0, Color(1, 1, 1))
 
 
 func _draw_objective_arrow(p) -> void:
@@ -513,6 +518,15 @@ func _draw_boss() -> void:
 
 
 func _action_button(c: Vector2, r: float, icon: String, label: String, usable: bool, lit: bool) -> void:
+	var ring := DU.ui_tex("res://assets/ui/frames/round.png")
+	if ring != null:
+		draw_circle(c + Vector2(0, 5), r + 6.0, Color(0, 0, 0, 0.45))
+		var rs := Vector2(r, r * ring.get_height() / ring.get_width()) * 2.5
+		var mod := Color(1.35, 1.2, 1.1) if lit else (Color.WHITE if usable else Color(0.5, 0.45, 0.45))
+		draw_texture_rect(ring, Rect2(c - rs * 0.5, rs), false, mod)
+		DU.icon_art(self, icon, c + Vector2(0, -3), r * 0.62, Color(1, 1, 1, 1.0) if usable else Color(0.4, 0.4, 0.4, 0.7))
+		DU.text_c(self, font, c.x, c.y + r + 18.0, label, 10 if r < 50.0 else 12, Color(0.93, 0.86, 0.72) if usable else Color(0.5, 0.45, 0.42), 4, INK)
+		return
 	draw_circle(c + Vector2(0, 4), r + 4.0, Color(0, 0, 0, 0.45))
 	draw_circle(c, r + 4.0, DU.G_INK)
 	draw_arc(c, r + 2.5, 0, TAU, 48, DU.G_GOLD if usable else DU.G_GOLD_DIM, 2.0, true)
@@ -521,7 +535,7 @@ func _action_button(c: Vector2, r: float, icon: String, label: String, usable: b
 		draw_circle(c, r * (1.0 - k * 0.5), Color(0.16, 0.05, 0.07, 0.75).lerp(Color(0.05, 0.02, 0.03, 0.85), k) if not lit else Color(0.45, 0.08, 0.12, 0.9))
 	draw_arc(c, r - 5.0, PI * 1.15, PI * 1.85, 16, Color(1, 0.9, 0.7, 0.15), 3.0, true)
 	var col := Color(0.93, 0.86, 0.72) if usable else Color(0.5, 0.45, 0.42, 0.6)
-	DU.icon(self, icon, c + Vector2(0, -4), r * 0.55, col)
+	DU.icon_art(self, icon, c + Vector2(0, -4), r * 0.55, col)
 	DU.text_c(self, font, c.x, c.y + r * 0.62 + 4.0, label, 10 if r < 50.0 else 12, col, 3, INK)
 
 
