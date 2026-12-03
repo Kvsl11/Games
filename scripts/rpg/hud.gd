@@ -164,6 +164,8 @@ func _key(key: Key) -> void:
 			G.press("interact")
 		KEY_ESCAPE, KEY_P:
 			_open("pause")
+		KEY_M, KEY_TAB:
+			_open("map")
 
 
 func _touch(id: int, p: Vector2, pressed: bool) -> void:
@@ -181,6 +183,10 @@ func _touch(id: int, p: Vector2, pressed: bool) -> void:
 		if id == joy_id:
 			joy_id = -99
 			G.move_input = Vector2.ZERO
+		return
+	# mapa completo
+	if Rect2(1060, 20, 205, 205).has_point(p):
+		_open("map")
 		return
 	# pausa
 	if Rect2(1000, 14, 54, 54).has_point(p):
@@ -313,6 +319,8 @@ func _build_menu_buttons() -> void:
 					_:
 						dialog_text = "Você voltou com vida... e com sangue nas mãos. Tome estes ecos, você os mereceu."
 						menu_buttons = [[Rect2(460, 560, 360, 56), "reward", "Receber recompensa", "primary"]]
+		"map":
+			menu_buttons = [[Rect2(1080, 640, 170, 54), "close", "Fechar", "primary"]]
 		"pause":
 			menu_buttons = [
 				[Rect2(490, 244, 300, 58), "resume", "Continuar", "primary"],
@@ -452,76 +460,103 @@ func _objective() -> Vector2:
 	return D.NPC_POS
 
 
+func _map_icon(name: String, c: Vector2, s: float, rot: float = 0.0, mod: Color = Color.WHITE) -> void:
+	var tex := DU.ui_tex("res://assets/ui/map/%s.png" % name)
+	if tex == null:
+		draw_circle(c, s * 0.4, mod)
+		return
+	var k := s / maxf(tex.get_width(), tex.get_height())
+	var sz := tex.get_size() * k
+	draw_set_transform(c, rot, Vector2.ONE)
+	draw_texture_rect(tex, Rect2(-sz * 0.5, sz), false, mod)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## Desenha o mapa (região `view` do mundo começando em `top_left`) dentro de `frame`, com todos os marcadores.
+func _draw_map_area(p, frame: Rect2, top_left: Vector2, view: Vector2, icon: float) -> void:
+	var map := DU.ui_tex("res://assets/ui/map/world_map.jpg")
+	var to_map := func(w: Vector2) -> Vector2: return frame.position + (w - top_left) / view * frame.size
+	var inside := func(m: Vector2) -> bool: return frame.grow(-3).has_point(m)
+	if map != null:
+		var k := map.get_size() / D.WORLD_SIZE
+		draw_texture_rect_region(map, frame, Rect2(top_left * k, view * k))
+	elif world.map_tex != null:
+		draw_texture_rect(world.map_tex, frame, false, Color(0.92, 0.86, 0.8))
+	for i in 5:
+		draw_rect(frame.grow(-i * 3.0), Color(0, 0, 0, 0.1 * (5 - i) / 5.0), false, 3.0)
+	var big := icon > 20.0
+	if big:
+		var ct: Vector2 = to_map.call(Vector2(2050, 620))
+		_map_icon("cathedral", ct, icon * 1.1)
+		var mn: Vector2 = to_map.call(Vector2(3300, 1000))
+		_map_icon("manor", mn, icon * 1.1)
+		for key in D.DISTRICTS:
+			var r: Rect2 = D.DISTRICTS[key]["rect"]
+			var lp: Vector2 = to_map.call(r.get_center() + Vector2(0, r.size.y * 0.32))
+			DU.text_c(self, FONT_TITLE, lp.x, lp.y, D.DISTRICTS[key]["name"], 22, Color(0.95, 0.88, 0.72, 0.9), 6, INK)
+	for id in D.LAMPS:
+		var lp2: Vector2 = to_map.call(D.LAMPS[id]["pos"])
+		if inside.call(lp2):
+			_map_icon("lamp", lp2, icon, 0.0, Color.WHITE if id in G.lamps_found else Color(0.4, 0.4, 0.4))
+	var np: Vector2 = to_map.call(D.NPC_POS)
+	if inside.call(np):
+		_map_icon("npc", np, icon)
+	for e in world.nearby_enemies(p.global_position, 900.0 if not big else 1600.0):
+		if e.dead:
+			continue
+		var ep: Vector2 = to_map.call(e.global_position)
+		if inside.call(ep):
+			if e.is_boss:
+				_map_icon("boss", ep, icon * 1.2)
+			else:
+				_map_icon("enemy", ep, icon * 0.5)
+	for b in [["boss_alpha", D.BOSS_ALPHA_POS], ["boss_countess", D.BOSS_COUNTESS_POS]]:
+		if big and not b[0] in G.bosses_dead:
+			var bp: Vector2 = to_map.call(b[1])
+			_map_icon("boss", bp, icon * 1.2, 0.0, Color(1, 1, 1, 0.8))
+	var obj := _objective()
+	if obj != Vector2.INF:
+		var op: Vector2 = to_map.call(obj)
+		var pulse := 1.0 + 0.15 * sin(t * 5.0)
+		if inside.call(op):
+			_map_icon("quest", op, icon * pulse)
+		else:
+			var c := frame.get_center()
+			var dir := (op - c).normalized()
+			var edge := c + dir * (minf(frame.size.x, frame.size.y) * 0.44)
+			_map_icon("quest", edge, icon * 0.8)
+	var pp: Vector2 = to_map.call(p.global_position)
+	_map_icon("player", pp, icon * 1.1, (p.facing as Vector2).angle() + PI * 0.5)
+
+
 func _draw_minimap(p) -> void:
 	var frame := Rect2(Vector2(1072, 34), Vector2(180, 180))
 	var framed := DU.frame(self, "minimap", frame.grow(16), 34.0)
 	if not framed:
 		DU.rrect(self, frame.grow(3), 4.0, DU.G_INK)
 	draw_rect(frame, Color(0.05, 0.04, 0.04, 1.0))
-	# região do mundo mostrada (zoom em volta do jogador)
-	var view := Vector2(world.MINI_VIEW, world.MINI_VIEW)
+	var view := Vector2(1100, 1100)
 	var center: Vector2 = p.global_position
-	if world.mini_cam != null:
-		center = world.mini_cam.get_screen_center_position()
-	var top_left := center - view * 0.5
-	var to_map := func(w: Vector2) -> Vector2: return frame.position + (w - top_left) / view * frame.size
-	var tex: Texture2D = world.map_tex
-	if tex != null:
-		draw_texture_rect(tex, frame, false, Color(0.92, 0.86, 0.8))
-	for lake in D.LAKES:
-		var lc: Vector2 = to_map.call(lake[0])
-		var rx: float = float(lake[1]) / view.x * frame.size.x
-		var ry: float = float(lake[2]) / view.y * frame.size.y
-		var pts := PackedVector2Array()
-		for i in 28:
-			var ang := TAU * i / 28.0
-			var q: Vector2 = lc + Vector2(cos(ang) * rx, sin(ang) * ry)
-			pts.append(Vector2(clampf(q.x, frame.position.x, frame.end.x), clampf(q.y, frame.position.y, frame.end.y)))
-		draw_colored_polygon(pts, Color(0.16, 0.22, 0.33, 0.95))
-	# vinheta nas bordas do mapa
-	for i in 6:
-		var a := 0.09 * (6 - i) / 6.0
-		draw_rect(frame.grow(-i * 4.0), Color(0, 0, 0, a), false, 4.0)
-	var inside := func(m: Vector2) -> bool: return frame.grow(-4).has_point(m)
-	for id in D.LAMPS:
-		var lp: Vector2 = to_map.call(D.LAMPS[id]["pos"])
-		if inside.call(lp):
-			DU.icon_art(self, "interact", lp, 7.0, Color(1, 1, 1) if id in G.lamps_found else Color(0.5, 0.5, 0.5))
-	var np: Vector2 = to_map.call(D.NPC_POS)
-	if inside.call(np):
-		DU.ornament(self, np, 5.0, DU.G_GOLD)
-	for e in world.nearby_enemies(p.global_position, 750.0):
-		if e.dead:
-			continue
-		var ep: Vector2 = to_map.call(e.global_position)
-		if inside.call(ep):
-			if e.is_boss:
-				DU.icon_art(self, "skull", ep, 8.0, Color(1, 1, 1))
-			else:
-				draw_circle(ep, 2.8, Color(0, 0, 0, 0.7))
-				draw_circle(ep, 2.0, Color(0.95, 0.2, 0.2))
-	var obj := _objective()
-	if obj != Vector2.INF:
-		var op: Vector2 = to_map.call(obj)
-		if inside.call(op):
-			draw_arc(op, 6.0 + sin(t * 5.0) * 1.5, 0, TAU, 18, Color(1.0, 0.75, 0.3), 2.0, true)
-		else:
-			# seta na borda apontando para o objetivo
-			var c := frame.get_center()
-			var dir := (op - c).normalized()
-			var edge := c + dir * 78.0
-			draw_colored_polygon(PackedVector2Array([edge + dir * 7.0, edge + dir.rotated(2.4) * 6.0, edge + dir.rotated(-2.4) * 6.0]), Color(1.0, 0.75, 0.3))
-	var pp: Vector2 = to_map.call(p.global_position)
-	var f: Vector2 = p.facing
-	draw_colored_polygon(PackedVector2Array([pp + f * 9.0, pp + f.rotated(2.5) * 6.0, pp + f.rotated(-2.5) * 6.0]), Color(0, 0, 0, 0.8))
-	draw_colored_polygon(PackedVector2Array([pp + f * 7.0, pp + f.rotated(2.5) * 4.5, pp + f.rotated(-2.5) * 4.5]), Color.WHITE)
+	center.x = clampf(center.x, view.x * 0.5, D.WORLD_SIZE.x - view.x * 0.5)
+	center.y = clampf(center.y, view.y * 0.5, D.WORLD_SIZE.y - view.y * 0.5)
+	_draw_map_area(p, frame, center - view * 0.5, view, 16.0)
 	if not framed:
 		for corner in [frame.position, Vector2(frame.end.x, frame.position.y), frame.end, Vector2(frame.position.x, frame.end.y)]:
 			DU.ornament(self, corner, 6.0, DU.G_GOLD)
 	var dname: String = D.DISTRICTS[world.district]["name"] if world.district != "" else "Velmora"
 	DU.text_c(self, font, frame.get_center().x, frame.end.y + 34.0, dname, 11, DU.G_GOLD, 4, INK)
+	DU.text_c(self, font, frame.get_center().x, frame.end.y + 50.0, "toque para o mapa", 9, Color(1, 1, 1, 0.4))
 	# botão de pausa
 	DU.icon_art(self, "pause", Vector2(1026, 41), 24.0, Color(1, 1, 1))
+
+
+func _draw_full_map(p) -> void:
+	draw_rect(Rect2(0, 0, 1280, 720), Color(0.02, 0.0, 0.01, 0.75))
+	var h := 600.0
+	var frame := Rect2(Vector2(640 - h * D.WORLD_SIZE.x / D.WORLD_SIZE.y * 0.5, 60), Vector2(h * D.WORLD_SIZE.x / D.WORLD_SIZE.y, h))
+	DU.frame(self, "minimap", frame.grow(34), 70.0)
+	_draw_map_area(p, frame, Vector2.ZERO, D.WORLD_SIZE, 30.0)
+	DU.text_c(self, FONT_TITLE, 640, 46, "Velmora", 44, DU.G_GOLD, 7, INK)
 
 
 func _draw_objective_arrow(p) -> void:
@@ -646,6 +681,8 @@ func _panel(r: Rect2) -> void:
 
 
 func _draw_menu() -> void:
+	if menu == "map":
+		_draw_full_map(world.player)
 	match menu:
 		"lamp", "level", "travel":
 			_panel(Rect2(330, 100, 620, 540))

@@ -60,7 +60,8 @@ func _ready() -> void:
 	player.global_position = D.LAMPS[G.last_lamp]["pos"] + Vector2(0, 60)
 
 	_build_npc()
-	_make_minimap()
+	if not ResourceLoader.exists("res://assets/ui/map/world_map.jpg"):
+		_make_minimap()
 	spawn_enemies()
 	if G.lost_echoes > 0:
 		_make_lost_pickup(G.lost_pos)
