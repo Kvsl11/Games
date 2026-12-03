@@ -11,6 +11,8 @@ const WeatherScript = preload("res://scripts/rpg/weather.gd")
 const NIGHT = preload("res://shaders/night.gdshader")
 const SceneryScript = preload("res://scripts/rpg/scenery.gd")
 const WATER = preload("res://shaders/water.gdshader")
+const GROUND = preload("res://shaders/ground.gdshader")
+const ROAD = preload("res://shaders/road.gdshader")
 
 var main  # main.gd
 var player
@@ -103,6 +105,12 @@ func _tiled(name: String, rect: Rect2, fallback: Color) -> void:
 		sp.region_rect = Rect2(Vector2.ZERO, rect.size)
 		sp.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 		sp.position = rect.position
+		var m := ShaderMaterial.new()
+		m.shader = GROUND
+		m.set_shader_parameter("size", rect.size)
+		m.set_shader_parameter("tile", float(tex.get_width()))
+		m.set_shader_parameter("edges", rect.size.x < D.WORLD_SIZE.x)
+		sp.material = m
 		add_child(sp)
 	else:
 		var poly := Polygon2D.new()
@@ -124,6 +132,9 @@ func _road(points: PackedVector2Array, width: float) -> void:
 		line.texture_mode = Line2D.LINE_TEXTURE_TILE
 		line.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 		line.default_color = Color(0.85, 0.82, 0.85)
+		var rm := ShaderMaterial.new()
+		rm.shader = ROAD
+		line.material = rm
 	else:
 		line.default_color = Color(0.22, 0.2, 0.24)
 	add_child(line)

@@ -407,7 +407,8 @@ func _bar(r: Rect2, frac: float, col: Color, extra: float = 0.0, extra_col: Colo
 
 func _draw_bars(p) -> void:
 	# placa escura atrás do bloco de status
-	DU.vgrad(self, Rect2(0, 0, 520, 170), Color(0, 0, 0, 0.55), Color(0, 0, 0, 0.0))
+	draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(560, 0), Vector2(0, 200)]),
+		PackedColorArray([Color(0, 0, 0, 0.55), Color(0, 0, 0, 0.0), Color(0, 0, 0, 0.0)]))
 	var w = 300.0 + (p.max_hp - 100.0) * 0.8
 	_bar(Rect2(34, 24, w, 15), p.hp / p.max_hp, Color(0.72, 0.06, 0.12), p.rally / p.max_hp, Color(0.95, 0.55, 0.15))
 	_bar(Rect2(34, 50, 240.0 + (p.max_stamina - 100.0) * 0.8, 8), p.stamina / p.max_stamina, Color(0.78, 0.66, 0.3))
