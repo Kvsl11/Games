@@ -1,10 +1,6 @@
 extends RefCounted
-## Funções de desenho: toda a arte do jogo é feita em código.
+## Funções de desenho para interface (painéis, botões, textos e efeitos).
 
-const BRAIN := Color("ff8fb1")
-const BRAIN_LIGHT := Color("ffa9c6")
-const BRAIN_LINE := Color("c2557a")
-const DRINK := Color("62d84e")
 
 
 static func ellipse(ci: CanvasItem, c: Vector2, rx: float, ry: float, col: Color, seg: int = 20) -> void:
@@ -40,6 +36,16 @@ static func rrect(ci: CanvasItem, r: Rect2, rad: float, col: Color) -> void:
 	ci.draw_colored_polygon(rrect_pts(r, rad), col)
 
 
+static func rrect_grad(ci: CanvasItem, r: Rect2, rad: float, top: Color, bottom: Color) -> void:
+	if r.size.x < 3.0 or r.size.y < 3.0:
+		return
+	var pts := rrect_pts(r, rad)
+	var cols := PackedColorArray()
+	for p in pts:
+		cols.append(top.lerp(bottom, clampf((p.y - r.position.y) / r.size.y, 0.0, 1.0)))
+	ci.draw_polygon(pts, cols)
+
+
 static func rrect_outline(ci: CanvasItem, r: Rect2, rad: float, col: Color, width: float) -> void:
 	if r.size.x < 3.0 or r.size.y < 3.0:
 		return
@@ -67,139 +73,164 @@ static func text_c(ci: CanvasItem, font: Font, cx: float, y: float, s: String, s
 	ci.draw_string(font, pos, s, HORIZONTAL_ALIGNMENT_CENTER, 1280.0, size, col)
 
 
-static func brain(ci: CanvasItem, c: Vector2, s: float) -> void:
-	ellipse(ci, c, 14.0 * s, 11.0 * s, BRAIN)
-	ellipse(ci, c + Vector2(-6, -3) * s, 8.0 * s, 7.0 * s, BRAIN_LIGHT)
-	ellipse(ci, c + Vector2(6, -3) * s, 8.0 * s, 7.0 * s, BRAIN_LIGHT)
-	ci.draw_line(c + Vector2(0, -10) * s, c + Vector2(0, 9) * s, BRAIN_LINE, 2.0 * s)
-	ci.draw_arc(c + Vector2(-7, 1) * s, 5.0 * s, 0.3, 2.6, 8, BRAIN_LINE, 1.6 * s)
-	ci.draw_arc(c + Vector2(7, 1) * s, 5.0 * s, 0.5, 2.8, 8, BRAIN_LINE, 1.6 * s)
+# ------------------------------------------------------------------ estilo gótico (menus, HUD, botões)
+
+const G_GOLD := Color("c9a05a")
+const G_GOLD_DIM := Color("7a5f33")
+const G_INK := Color("0b0305")
+const G_TEXT := Color("efe3c8")
 
 
-static func drink(ci: CanvasItem, c: Vector2, s: float) -> void:
-	var cup := PackedVector2Array([c + Vector2(-9, -7) * s, c + Vector2(9, -7) * s, c + Vector2(6, 13) * s, c + Vector2(-6, 13) * s])
-	ci.draw_colored_polygon(cup, DRINK)
-	ci.draw_rect(Rect2(c + Vector2(-7, 0) * s, Vector2(14, 3) * s), Color("3fae36"))
-	ci.draw_rect(Rect2(c + Vector2(-11, -11) * s, Vector2(22, 5) * s), Color("e8e8f0"))
-	ci.draw_line(c + Vector2(3, -11) * s, c + Vector2(8, -21) * s, Color("ff4d6d"), 3.0 * s)
-	ci.draw_circle(c + Vector2(-3, 6) * s, 1.6 * s, Color("c8ffb8"))
-	ci.draw_circle(c + Vector2(2, 3) * s, 1.2 * s, Color("c8ffb8"))
+static func ornament(ci: CanvasItem, c: Vector2, s: float, col: Color) -> void:
+	# losango com pontas, usado nos cantos e divisores
+	ci.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -s), c + Vector2(s * 0.6, 0), c + Vector2(0, s), c + Vector2(-s * 0.6, 0)]), col)
+	ci.draw_circle(c, s * 0.22, G_INK)
 
 
-static func item(ci: CanvasItem, kind: int, c: Vector2, s: float) -> void:
-	if kind == 0:
-		brain(ci, c, s)
-	else:
-		drink(ci, c, s)
+static func divider(ci: CanvasItem, cx: float, y: float, half: float, col: Color = G_GOLD) -> void:
+	var tex := ui_tex("res://assets/ui/frames/divider.png")
+	if tex != null:
+		var h := 26.0
+		var w := minf(half * 2.0, h * tex.get_width() / tex.get_height())
+		ci.draw_line(Vector2(cx - half, y), Vector2(cx + half, y), Color(col.r, col.g, col.b, col.a * 0.7), 1.5, true)
+		ci.draw_texture_rect(tex, Rect2(cx - w * 0.5, y - h * 0.5, w, h), false, Color(1, 1, 1, col.a))
+		return
+	ci.draw_line(Vector2(cx - half, y), Vector2(cx - 14, y), col, 1.5, true)
+	ci.draw_line(Vector2(cx + 14, y), Vector2(cx + half, y), col, 1.5, true)
+	ornament(ci, Vector2(cx, y), 8.0, col)
+	ci.draw_circle(Vector2(cx - half, y), 2.5, col)
+	ci.draw_circle(Vector2(cx + half, y), 2.5, col)
 
 
-static func tombstone(ci: CanvasItem, base: Vector2, style: int) -> void:
-	var col := Color("564a78") if style != 1 else Color("4a4068")
-	var w := 22.0 if style != 2 else 16.0
-	var h := 28.0 if style != 2 else 34.0
-	rrect(ci, Rect2(base.x - w * 0.5, base.y - h, w, h + 4.0), 8.0, col)
-	ci.draw_rect(Rect2(base.x - w * 0.5 + 3.0, base.y - h + 6.0, 3.0, h - 6.0), Color(1, 1, 1, 0.08))
-	if style == 2:
-		ci.draw_line(base + Vector2(0, -h - 10), base + Vector2(0, -h + 4), Color("6a5e90"), 4.0)
-		ci.draw_line(base + Vector2(-6, -h - 4), base + Vector2(6, -h - 4), Color("6a5e90"), 4.0)
-	else:
-		ci.draw_line(base + Vector2(-5, -h + 12), base + Vector2(5, -h + 12), Color(0, 0, 0, 0.3), 2.0)
-		ci.draw_line(base + Vector2(-5, -h + 17), base + Vector2(3, -h + 17), Color(0, 0, 0, 0.3), 2.0)
-	ci.draw_line(base + Vector2(-14, 3), base + Vector2(-10, -6), Color("3f8f4a"), 2.0)
-	ci.draw_line(base + Vector2(12, 3), base + Vector2(15, -5), Color("3f8f4a"), 2.0)
+static func gothic_panel(ci: CanvasItem, r: Rect2, dim_screen: bool = true) -> void:
+	if dim_screen:
+		ci.draw_rect(Rect2(-20, -20, 1320, 760), Color(0.02, 0.0, 0.01, 0.62))
+	if frame(ci, "panel", r.grow(10), 54.0):
+		return
+	rrect(ci, Rect2(r.position + Vector2(0, 10), r.size), 10.0, Color(0, 0, 0, 0.55))
+	rrect(ci, r.grow(4), 10.0, G_GOLD_DIM)
+	rrect(ci, r.grow(2), 9.0, G_INK)
+	rrect_grad(ci, r, 8.0, Color("24100f"), Color("0c0406"))
+	# textura de pedra/couro: faixas sutis
+	for i in int(r.size.y / 6.0):
+		ci.draw_line(Vector2(r.position.x + 6, r.position.y + 3 + i * 6), Vector2(r.end.x - 6, r.position.y + 3 + i * 6), Color(1, 1, 1, 0.012), 1.0)
+	rrect_outline(ci, r.grow(-7), 6.0, Color(G_GOLD.r, G_GOLD.g, G_GOLD.b, 0.55), 1.2)
+	for corner in [r.position + Vector2(7, 7), Vector2(r.end.x - 7, r.position.y + 7), r.end - Vector2(7, 7), Vector2(r.position.x + 7, r.end.y - 7)]:
+		ornament(ci, corner, 9.0, G_GOLD)
 
 
-## Zumbi desenhado com os pés na origem, olhando para +x.
-## kind: 0 comum, 1 corredor, 2 grandão.
-static func zombie(ci: CanvasItem, kind: int, anim: float, angry: bool, carrying: bool, flash: bool) -> void:
-	var skins := [Color("8fc46a"), Color("b3dd6e"), Color("78a85a")]
-	var shirts := [Color("7a5236"), Color("c23b4e"), Color("6b3fa0")]
-	var skin: Color = skins[kind]
-	var shirt: Color = shirts[kind]
-	if flash:
-		skin = skin.lightened(0.6)
-		shirt = shirt.lightened(0.5)
-	var pants := Color("3b3355")
-	var w: float = [1.0, 0.85, 1.5][kind]
-	var cycle := anim * (3.2 if kind == 1 else 2.0)
-	var bob := absf(sin(cycle)) * 4.0
-	var sw := sin(cycle) * 10.0
-
-	# pernas
-	ci.draw_line(Vector2(-6 * w, -30), Vector2(-6 * w + sw * 0.6, 0), pants, 9.0)
-	ci.draw_line(Vector2(6 * w, -30), Vector2(6 * w - sw * 0.6, 0), pants, 9.0)
-	ci.draw_line(Vector2(-6 * w + sw * 0.6 - 2, 0), Vector2(-6 * w + sw * 0.6 + 7, 0), Color("2a2238"), 6.0)
-	ci.draw_line(Vector2(6 * w - sw * 0.6 - 2, 0), Vector2(6 * w - sw * 0.6 + 7, 0), Color("2a2238"), 6.0)
-
-	# braço de trás
-	var arm_y := -56.0 - bob
-	if carrying:
-		ci.draw_line(Vector2(-2 * w, arm_y + 8), Vector2(22 * w, arm_y + 16), skin.darkened(0.2), 7.0)
-	else:
-		ci.draw_line(Vector2(-2 * w, arm_y + 8), Vector2(30 * w + 4, arm_y + 10 + sin(cycle) * 3.0), skin.darkened(0.2), 7.0)
-
-	# corpo
-	rrect(ci, Rect2(-16 * w, -66 - bob, 32 * w, 40), 9.0, shirt)
-	var torn := PackedVector2Array([
-		Vector2(-16 * w, -30 - bob), Vector2(-8 * w, -24 - bob), Vector2(0, -30 - bob),
-		Vector2(8 * w, -23 - bob), Vector2(16 * w, -30 - bob),
-	])
-	ci.draw_polyline(torn, shirt.darkened(0.3), 4.0)
-	ci.draw_line(Vector2(-6 * w, -56 - bob), Vector2(2 * w, -46 - bob), shirt.darkened(0.35), 2.0)
-	if kind == 1:
-		ci.draw_line(Vector2(-12 * w, -64 - bob), Vector2(-12 * w, -30 - bob), Color.WHITE, 2.0)
-		ci.draw_line(Vector2(12 * w, -64 - bob), Vector2(12 * w, -30 - bob), Color.WHITE, 2.0)
-
-	# cabeça
-	var hc := Vector2(4, -82 - bob)
-	var hr := 16.0 if kind != 2 else 18.0
-	ci.draw_circle(hc, hr, skin)
-	ellipse(ci, hc + Vector2(-4, -hr + 5), 10.0, 6.0, BRAIN)
-	ci.draw_arc(hc + Vector2(-6, -hr + 5), 3.5, 0.3, 2.8, 6, BRAIN_LINE, 1.5)
-	ci.draw_arc(hc + Vector2(-1, -hr + 5), 3.5, 0.3, 2.8, 6, BRAIN_LINE, 1.5)
-	ci.draw_circle(hc + Vector2(6, -3), 5.5, Color.WHITE)
-	ci.draw_circle(hc + Vector2(-4, -2), 4.0, Color("f0f0d0"))
-	var pupil := Color("e0233c") if angry else Color("2a1a2a")
-	ci.draw_circle(hc + Vector2(7.5, -3), 2.4, pupil)
-	ci.draw_circle(hc + Vector2(-3, -2), 1.8, pupil)
-	if angry:
-		ci.draw_line(hc + Vector2(0, -11), hc + Vector2(11, -8), Color("2a1a2a"), 2.5)
-	ci.draw_line(hc + Vector2(1, 8), hc + Vector2(13, 6), Color("3a1a1a"), 3.0)
-	ci.draw_line(hc + Vector2(5, 8), hc + Vector2(5, 11), Color.WHITE, 2.0)
-	ci.draw_line(hc + Vector2(-hr + 3, 4), hc + Vector2(-hr + 8, 7), skin.darkened(0.3), 2.0)
-
-	# braço da frente (+ prato quando estiver indo embora)
-	if carrying:
-		ci.draw_line(Vector2(4 * w, arm_y), Vector2(24 * w, arm_y + 6), skin, 7.0)
-		ellipse(ci, Vector2(26 * w, arm_y + 4), 14.0, 4.5, Color("f4f4fa"))
-		ellipse(ci, Vector2(26 * w, arm_y + 4), 9.0, 2.5, Color("d8d8e6"))
-	else:
-		ci.draw_line(Vector2(4 * w, arm_y), Vector2(34 * w + 4, arm_y + 4 + sin(cycle + 1.0) * 3.0), skin, 7.0)
-		ci.draw_circle(Vector2(34 * w + 6, arm_y + 4 + sin(cycle + 1.0) * 3.0), 4.5, skin)
+static func gothic_button(ci: CanvasItem, r: Rect2, label: String, font: Font, size: int, primary: bool, lit: bool = false) -> void:
+	var tex := ui_tex("res://assets/ui/frames/button.png")
+	if tex != null:
+		var mod := Color(1, 1, 1) if primary else Color(0.55, 0.5, 0.5)
+		if lit:
+			mod = Color(1.3, 1.2, 1.1)
+		frame(ci, "button", r.grow(6), 40.0, mod)
+		text_c(ci, font, r.get_center().x, r.get_center().y + size * 0.36, label, size, G_TEXT if primary else Color(0.85, 0.78, 0.66), 5, G_INK)
+		return
+	rrect(ci, Rect2(r.position + Vector2(0, 5), r.size), 6.0, Color(0, 0, 0, 0.6))
+	rrect(ci, r.grow(3), 6.0, G_GOLD if primary else G_GOLD_DIM)
+	rrect(ci, r.grow(1), 5.0, G_INK)
+	var top := Color("7a1020") if primary else Color("2c1a1c")
+	var bot := Color("2a0408") if primary else Color("100709")
+	if lit:
+		top = top.lightened(0.25)
+	rrect_grad(ci, r, 4.0, top, bot)
+	ci.draw_line(r.position + Vector2(8, 3), Vector2(r.end.x - 8, r.position.y + 3), Color(1, 0.9, 0.7, 0.18), 1.5)
+	ornament(ci, Vector2(r.position.x + 12, r.get_center().y), 5.0, G_GOLD if primary else G_GOLD_DIM)
+	ornament(ci, Vector2(r.end.x - 12, r.get_center().y), 5.0, G_GOLD if primary else G_GOLD_DIM)
+	text_c(ci, font, r.get_center().x, r.get_center().y + size * 0.36, label, size, G_TEXT, 5, G_INK)
 
 
-## Cozinheira com os pés na origem, olhando para a esquerda (para as filas).
-static func cook(ci: CanvasItem, anim: float, throwing: float) -> void:
-	var bob := sin(anim * 3.0) * 1.5
-	var skin := Color("f2c29b")
-	ci.draw_line(Vector2(-6, -24), Vector2(-6, 0), Color("2b2b44"), 8.0)
-	ci.draw_line(Vector2(6, -24), Vector2(6, 0), Color("2b2b44"), 8.0)
-	rrect(ci, Rect2(-19, -70 + bob, 38, 50), 10.0, Color("7b4dd6"))
-	rrect(ci, Rect2(-14, -62 + bob, 28, 40), 6.0, Color("f4f1ea"))
-	ci.draw_rect(Rect2(-14, -42 + bob, 28, 5), Color("ff4d6d"))
-	# cabelo
-	ellipse(ci, Vector2(6, -84 + bob), 16.0, 17.0, Color("2ec4b6"))
-	ci.draw_circle(Vector2(-1, -84 + bob), 14.0, skin)
-	ci.draw_circle(Vector2(-7, -86 + bob), 2.6, Color("221a2e"))
-	ci.draw_line(Vector2(-11, -77 + bob), Vector2(-4, -76 + bob), Color("b0475e"), 2.0)
-	ellipse(ci, Vector2(-9, -80 + bob), 3.0, 2.0, Color(1.0, 0.5, 0.55, 0.5))
-	# chapéu de cozinheira
-	ci.draw_rect(Rect2(-12, -104 + bob, 24, 9), Color.WHITE)
-	ci.draw_circle(Vector2(-7, -107 + bob), 8.0, Color.WHITE)
-	ci.draw_circle(Vector2(7, -107 + bob), 8.0, Color.WHITE)
-	ci.draw_circle(Vector2(0, -113 + bob), 9.0, Color.WHITE)
-	ci.draw_line(Vector2(-12, -96 + bob), Vector2(12, -96 + bob), Color("dcdce8"), 2.0)
-	# braço
-	var ext := 30.0 if throwing > 0.0 else 8.0
-	ci.draw_line(Vector2(-10, -58 + bob), Vector2(-12 - ext, -60 + bob), skin, 7.0)
-	ci.draw_circle(Vector2(-13 - ext, -60 + bob), 4.5, skin)
+## Ícones vetoriais para os botões do HUD.
+static func icon(ci: CanvasItem, kind: String, c: Vector2, s: float, col: Color) -> void:
+	match kind:
+		"attack":
+			ci.draw_line(c + Vector2(-0.55, 0.55) * s, c + Vector2(0.6, -0.6) * s, col, s * 0.16, true)
+			ci.draw_line(c + Vector2(-0.6, 0.15) * s, c + Vector2(-0.15, 0.6) * s, col, s * 0.12, true)
+			ci.draw_circle(c + Vector2(-0.68, 0.68) * s, s * 0.1, col)
+		"dodge":
+			for k in 3:
+				var o := Vector2(-0.45 + k * 0.38, 0) * s
+				ci.draw_polyline(PackedVector2Array([c + o + Vector2(-0.15, -0.4) * s, c + o + Vector2(0.15, 0) * s, c + o + Vector2(-0.15, 0.4) * s]), Color(col, 0.45 + k * 0.27), s * 0.13, true)
+		"pistola":
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-0.7, -0.25) * s, c + Vector2(0.65, -0.25) * s, c + Vector2(0.65, 0.0) * s,
+				c + Vector2(-0.2, 0.0) * s, c + Vector2(-0.35, 0.6) * s, c + Vector2(-0.65, 0.6) * s, c + Vector2(-0.5, 0.0) * s, c + Vector2(-0.7, 0.0) * s]), col)
+		"investida":
+			ci.draw_line(c + Vector2(-0.7, 0.35) * s, c + Vector2(0.7, -0.35) * s, col, s * 0.09, true)
+			ci.draw_line(c + Vector2(-0.45, 0.05) * s, c + Vector2(-0.3, 0.45) * s, col, s * 0.14, true)
+			for k in 3:
+				ci.draw_line(c + Vector2(-0.8, -0.1 + k * 0.2) * s, c + Vector2(-0.45, -0.25 + k * 0.2) * s, Color(col, 0.5), s * 0.06)
+		"chama":
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -0.8) * s, c + Vector2(0.45, -0.1) * s, c + Vector2(0.4, 0.4) * s,
+				c + Vector2(0, 0.65) * s, c + Vector2(-0.4, 0.4) * s, c + Vector2(-0.45, -0.1) * s, c + Vector2(-0.15, -0.3) * s]), col)
+			ci.draw_circle(c + Vector2(0, 0.25) * s, s * 0.2, Color(1, 1, 1, 0.6))
+		"heal":
+			rrect(ci, Rect2(c + Vector2(-0.38, -0.2) * s, Vector2(0.76, 0.85) * s), s * 0.2, col)
+			ci.draw_rect(Rect2(c + Vector2(-0.14, -0.55) * s, Vector2(0.28, 0.38) * s), col)
+			ci.draw_rect(Rect2(c + Vector2(-0.2, -0.68) * s, Vector2(0.4, 0.14) * s), Color(col.lightened(0.4)))
+			rrect(ci, Rect2(c + Vector2(-0.3, 0.15) * s, Vector2(0.6, 0.42) * s), s * 0.12, Color(0.75, 0.05, 0.1))
+		"interact":
+			ci.draw_arc(c, s * 0.55, 0, TAU, 24, col, s * 0.1, true)
+			ci.draw_circle(c, s * 0.2, col)
+		"echo":
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -0.8) * s, c + Vector2(0.45, 0.1) * s, c + Vector2(0.3, 0.5) * s,
+				c + Vector2(0, 0.62) * s, c + Vector2(-0.3, 0.5) * s, c + Vector2(-0.45, 0.1) * s]), col)
+
+
+# ------------------------------------------------------------------ arte de interface (ícones e molduras pintadas)
+
+static var _tex_cache := {}
+
+const ICON_FILES := {"attack": "attack", "dodge": "dodge", "pistola": "pistol", "investida": "lunge", "chama": "flame",
+	"heal": "vial", "echo": "echo", "interact": "lamp", "pause": "pause", "quest": "quest", "skull": "skull", "arrow": "arrow"}
+
+
+static func ui_tex(path: String) -> Texture2D:
+	if not _tex_cache.has(path):
+		_tex_cache[path] = load(path) if ResourceLoader.exists(path) else null
+	return _tex_cache[path]
+
+
+## Desenha o ícone pintado (se existir); senão, o ícone vetorial.
+static func icon_art(ci: CanvasItem, kind: String, c: Vector2, s: float, col: Color) -> void:
+	var tex := ui_tex("res://assets/ui/icons/%s.png" % ICON_FILES.get(kind, kind))
+	if tex == null:
+		icon(ci, kind, c, s, col)
+		return
+	var k := (s * 2.0) / maxf(tex.get_width(), tex.get_height())
+	var sz := tex.get_size() * k
+	ci.draw_texture_rect(tex, Rect2(c - sz * 0.5, sz), false, Color(1, 1, 1, col.a) if col.v > 0.6 else Color(0.55, 0.5, 0.5, col.a))
+
+
+## Moldura em 9 fatias: cantos fixos (margem m da textura, desenhados com tamanho d), centro esticado.
+static func nine(ci: CanvasItem, tex: Texture2D, r: Rect2, m: Vector2, d: Vector2, mod: Color = Color.WHITE) -> void:
+	var ts := tex.get_size()
+	d = Vector2(minf(d.x, r.size.x * 0.5), minf(d.y, r.size.y * 0.5))
+	var sx := [0.0, m.x, ts.x - m.x, ts.x]
+	var sy := [0.0, m.y, ts.y - m.y, ts.y]
+	var dx := [r.position.x, r.position.x + d.x, r.end.x - d.x, r.end.x]
+	var dy := [r.position.y, r.position.y + d.y, r.end.y - d.y, r.end.y]
+	for j in 3:
+		for i in 3:
+			var src := Rect2(sx[i], sy[j], sx[i + 1] - sx[i], sy[j + 1] - sy[j])
+			var dst := Rect2(dx[i], dy[j], dx[i + 1] - dx[i], dy[j + 1] - dy[j])
+			if dst.size.x > 0.5 and dst.size.y > 0.5:
+				ci.draw_texture_rect_region(tex, dst, src, mod)
+
+
+static func frame(ci: CanvasItem, kind: String, r: Rect2, corner: float, mod: Color = Color.WHITE) -> bool:
+	var tex := ui_tex("res://assets/ui/frames/%s.png" % kind)
+	if tex == null:
+		return false
+	var ts := tex.get_size()
+	var m := Vector2(ts.x * 0.22, ts.y * 0.3)
+	if kind == "panel" or kind == "minimap":
+		m = Vector2(minf(ts.x, ts.y) * 0.2, minf(ts.x, ts.y) * 0.2)
+	elif kind == "bar":
+		m = Vector2(ts.x * 0.1, ts.y * 0.49)
+	var d := Vector2(corner, corner * m.y / m.x)
+	if kind == "bar" or kind == "button":
+		d = Vector2(r.size.y * m.x / m.y * 0.5 if kind == "bar" else corner, r.size.y * 0.5)
+	nine(ci, tex, r, m, d, mod)
+	return true

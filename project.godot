@@ -5,12 +5,16 @@ config_version=5
 
 [application]
 
-config/name="Cérebro Express"
-config/description="Arcade de sobrevivência: um fast food para zumbis famintos."
+config/name="Noite Escarlate"
+config/description="RPG de ação gótico em mundo aberto: crie seu caçador e enfrente vampiros, lobisomens, zumbis e bruxas."
 run/main_scene="res://scenes/main.tscn"
 config/quit_on_go_back=false
 config/features=PackedStringArray("4.2", "GL Compatibility")
 config/icon="res://icon.svg"
+
+[autoload]
+
+G="*res://scripts/rpg/game_state.gd"
 
 [display]
 
@@ -20,8 +24,16 @@ window/stretch/mode="canvas_items"
 window/stretch/aspect="keep"
 window/handheld/orientation=0
 
+[input_devices]
+
+pointing/emulate_mouse_from_touch=false
+
+[physics]
+
+2d/default_gravity=0.0
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
-environment/defaults/default_clear_color=Color(0.07, 0.04, 0.12, 1)
+environment/defaults/default_clear_color=Color(0.03, 0.02, 0.04, 1)
