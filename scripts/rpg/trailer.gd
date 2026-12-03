@@ -116,6 +116,11 @@ func start_world(cls: String, body: int, hair: int, coat: int, skin: int) -> voi
 	var w = world()
 	w.hud.cinematic = true
 	w.hud.banner_t = 0.0
+	# noite mais clara e câmera mais próxima para o vídeo
+	w.night_mat.set_shader_parameter("night_color", Color(0.05, 0.03, 0.09, 0.42))
+	for c in w.player.get_children():
+		if c is Camera2D:
+			c.zoom = Vector2.ONE * 1.3
 	cam = null
 
 
@@ -136,7 +141,7 @@ func player_cam() -> void:
 	for c in w.player.get_children():
 		if c is Camera2D:
 			c.make_current()
-			c.zoom = Vector2.ONE
+			c.zoom = Vector2.ONE * 1.3
 
 
 func fly(to: Vector2, zoom: float, dur: float) -> void:
@@ -220,7 +225,8 @@ func autopilot(dur: float, god: bool = true, special_every: float = 3.5) -> void
 
 func run() -> void:
 	main.sfx.sound_on = true
-	main.sfx.set_music(true)
+	# a trilha do trailer é mixada depois (música do usuário); aqui só efeitos e ambiente
+	main.sfx.set_music(false)
 	overlay.fade = 1.0
 
 	# 1. abertura: tela de título
@@ -240,36 +246,37 @@ func run() -> void:
 	w.player.visible = false
 	w.player.invuln = 999.0
 	w.hud.visible = false
-	cine_cam(Vector2(1960, 2150), 0.85)
+	cine_cam(Vector2(1960, 2150), 1.0)
 	await fade_in(1.5)
-	await fly(Vector2(1960, 1750), 1.0, 5.0)
+	await fly(Vector2(1960, 1750), 1.2, 5.0)
 	overlay.flash = 0.0
 	await fade_out(0.6)
 	cam.global_position = Vector2(800, 520)
-	cam.zoom = Vector2.ONE * 0.9
+	cam.zoom = Vector2.ONE * 1.05
 	await fade_in(0.6)
-	await fly(Vector2(1100, 700), 1.05, 5.0)
+	await fly(Vector2(1100, 700), 1.25, 5.0)
 	await fade_out(0.6)
 	cam.global_position = Vector2(2050, 1250)
-	cam.zoom = Vector2.ONE * 0.8
+	cam.zoom = Vector2.ONE * 1.0
 	await fade_in(0.6)
-	await fly(Vector2(2050, 900), 0.9, 5.0)
+	await fly(Vector2(2050, 900), 1.1, 5.0)
 	await fade_out(0.6)
 	cam.global_position = Vector2(3300, 1950)
-	cam.zoom = Vector2.ONE * 0.85
+	cam.zoom = Vector2.ONE * 1.05
 	await fade_in(0.6)
-	await fly(Vector2(3300, 1500), 0.95, 5.0)
+	await fly(Vector2(3300, 1500), 1.15, 5.0)
 	await fade_out(0.6)
 	cam.global_position = Vector2(2700, 2700)
-	cam.zoom = Vector2.ONE * 0.85
+	cam.zoom = Vector2.ONE * 1.05
 	await fade_in(0.6)
-	await fly(Vector2(2950, 2950), 1.0, 5.0)
+	await fly(Vector2(2950, 2950), 1.2, 5.0)
 	await fade_out(1.0)
 
 	# 3. criação de personagem
 	await black_card("Crie seu Caçador", "três classes  •  corpo, pele, cabelo e casaco", 2.0)
 	G.new_game()
 	main.go_creator()
+	overlay.bars = 0.0
 	await fade_in(1.0)
 	var looks := [["cacador", 0, 1, 0, 1], ["cacador", 1, 7, 2, 0], ["duelista", 1, 4, 1, 2], ["duelista", 0, 9, 8, 3],
 		["ocultista", 1, 8, 6, 1], ["ocultista", 0, 5, 3, 4], ["cacador", 0, 0, 5, 5]]
@@ -284,6 +291,7 @@ func run() -> void:
 		await wait(1.9)
 	await fade_out(1.0)
 
+	overlay.bars = 1.0
 	# 4. caçador no Bairro Velho
 	await black_card("Caçador", "lâmina serrilhada e pistola", 1.6)
 	await start_world("cacador", 0, 1, 0, 1)
