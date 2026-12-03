@@ -34,7 +34,9 @@ var death_t := -1.0
 var rng := RandomNumberGenerator.new()
 var _enemy_cache: Array = []
 var map_tex: Texture2D
-const MAP_SCALE := 0.15
+var mini_cam: Camera2D
+const MINI_VIEW := 1000.0
+const MINI_PX := 360
 
 
 func _ready() -> void:
@@ -58,7 +60,7 @@ func _ready() -> void:
 	player.global_position = D.LAMPS[G.last_lamp]["pos"] + Vector2(0, 60)
 
 	_build_npc()
-	_snapshot_map.call_deferred()
+	_make_minimap()
 	spawn_enemies()
 	if G.lost_echoes > 0:
 		_make_lost_pickup(G.lost_pos)
@@ -187,6 +189,7 @@ func _build_water() -> void:
 			water.texture = tex
 			water.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 		water.material = m
+		water.visibility_layer = 2  # fora do minimapa ao vivo (desenhado à parte no HUD)
 		add_child(water)
 		# o luar refletido na água ilumina um pouco a margem
 		static_lights.append([c, maxf(rx, ry) * 1.1, 0.35, 0.0])
@@ -202,22 +205,24 @@ func _build_water() -> void:
 		add_child(body)
 
 
-## Fotografa o mundo inteiro visto de cima (chão, ruas, lagos, prédios, árvores) para o minimapa.
-func _snapshot_map() -> void:
+## Minimapa ao vivo: uma segunda câmera, vista de cima, que segue o jogador e mostra o ambiente real.
+func _make_minimap() -> void:
 	var vp := SubViewport.new()
-	vp.size = Vector2i(int(D.WORLD_SIZE.x * MAP_SCALE), int(D.WORLD_SIZE.y * MAP_SCALE))
+	vp.size = Vector2i(MINI_PX, MINI_PX)
 	vp.world_2d = get_world_2d()
-	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-	var cam := Camera2D.new()
-	cam.anchor_mode = Camera2D.ANCHOR_MODE_FIXED_TOP_LEFT
-	cam.zoom = Vector2(MAP_SCALE, MAP_SCALE)
-	vp.add_child(cam)
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	vp.canvas_cull_mask = 1
+	vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR
+	mini_cam = Camera2D.new()
+	mini_cam.zoom = Vector2.ONE * (MINI_PX / MINI_VIEW)
+	mini_cam.limit_left = 0
+	mini_cam.limit_top = 0
+	mini_cam.limit_right = int(D.WORLD_SIZE.x)
+	mini_cam.limit_bottom = int(D.WORLD_SIZE.y)
+	vp.add_child(mini_cam)
 	add_child(vp)
-	cam.make_current()
-	await RenderingServer.frame_post_draw
-	await RenderingServer.frame_post_draw
-	map_tex = ImageTexture.create_from_image(vp.get_texture().get_image())
-	vp.queue_free()
+	mini_cam.make_current()
+	map_tex = vp.get_texture()
 
 
 func _build_bounds() -> void:
@@ -589,6 +594,8 @@ func hitstop(t: float) -> void:
 
 func _process(delta: float) -> void:
 	_enemy_cache = get_tree().get_nodes_in_group("enemies")
+	if mini_cam != null:
+		mini_cam.global_position = player.global_position
 	# tremor de câmera
 	var cam: Camera2D = player.get_viewport().get_camera_2d()
 	if cam != null:

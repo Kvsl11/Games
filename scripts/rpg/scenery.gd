@@ -55,7 +55,8 @@ func _process(delta: float) -> void:
 
 func _view() -> Rect2:
 	var inv := get_viewport().get_canvas_transform().affine_inverse()
-	return Rect2(inv * Vector2(-80, -80), Vector2(1440, 880))
+	# cobre a tela e a área do minimapa ao vivo
+	return Rect2(inv * Vector2(-300, -500), Vector2(1880, 1720))
 
 
 func _draw() -> void:

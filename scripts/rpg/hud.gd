@@ -458,16 +458,25 @@ func _draw_minimap(p) -> void:
 		DU.rrect(self, frame.grow(3), 4.0, DU.G_INK)
 	draw_rect(frame, Color(0.05, 0.04, 0.04, 1.0))
 	# região do mundo mostrada (zoom em volta do jogador)
-	var view := Vector2(1500, 1500)
+	var view := Vector2(world.MINI_VIEW, world.MINI_VIEW)
 	var center: Vector2 = p.global_position
-	center.x = clampf(center.x, view.x * 0.5, D.WORLD_SIZE.x - view.x * 0.5)
-	center.y = clampf(center.y, view.y * 0.5, D.WORLD_SIZE.y - view.y * 0.5)
+	if world.mini_cam != null:
+		center = world.mini_cam.get_screen_center_position()
 	var top_left := center - view * 0.5
 	var to_map := func(w: Vector2) -> Vector2: return frame.position + (w - top_left) / view * frame.size
 	var tex: Texture2D = world.map_tex
 	if tex != null:
-		var k: float = world.MAP_SCALE
-		draw_texture_rect_region(tex, frame, Rect2(top_left * k, view * k), Color(0.95, 0.88, 0.8))
+		draw_texture_rect(tex, frame, false, Color(0.92, 0.86, 0.8))
+	for lake in D.LAKES:
+		var lc: Vector2 = to_map.call(lake[0])
+		var rx: float = float(lake[1]) / view.x * frame.size.x
+		var ry: float = float(lake[2]) / view.y * frame.size.y
+		var pts := PackedVector2Array()
+		for i in 28:
+			var ang := TAU * i / 28.0
+			var q: Vector2 = lc + Vector2(cos(ang) * rx, sin(ang) * ry)
+			pts.append(Vector2(clampf(q.x, frame.position.x, frame.end.x), clampf(q.y, frame.position.y, frame.end.y)))
+		draw_colored_polygon(pts, Color(0.16, 0.22, 0.33, 0.95))
 	# vinheta nas bordas do mapa
 	for i in 6:
 		var a := 0.09 * (6 - i) / 6.0
@@ -480,7 +489,7 @@ func _draw_minimap(p) -> void:
 	var np: Vector2 = to_map.call(D.NPC_POS)
 	if inside.call(np):
 		DU.ornament(self, np, 5.0, DU.G_GOLD)
-	for e in world.nearby_enemies(p.global_position, 900.0):
+	for e in world.nearby_enemies(p.global_position, 750.0):
 		if e.dead:
 			continue
 		var ep: Vector2 = to_map.call(e.global_position)
