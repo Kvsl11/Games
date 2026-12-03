@@ -15,6 +15,7 @@ var art: Texture2D
 var t := 0.0
 var buttons: Array = []
 var embers: Array = []
+var cinematic := false
 
 
 func _ready() -> void:
@@ -75,6 +76,8 @@ func _draw() -> void:
 	for e in embers:
 		var y = fmod(e.y - t * 20.0 * e.z + 720.0 * 4.0, 720.0)
 		draw_circle(Vector2(e.x + sin(t + e.x) * 14.0, y), 1.4 * e.z, Color(1.0, 0.45, 0.25, 0.35 + 0.3 * sin(t * 3.0 + e.x)))
+	if cinematic:
+		return
 	# faixa escura inferior com os botões
 	DU.vgrad(self, Rect2(0, 520, 1280, 200), Color(0, 0, 0, 0.0), Color(0, 0, 0, 0.9))
 	DU.divider(self, 640, 610, 300.0)

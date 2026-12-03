@@ -30,6 +30,13 @@ func _ready() -> void:
 # uso: godot --path . -- --tour=<pasta>   percorre as telas, simula o jogador e salva prints
 
 func _dev_mode(args: PackedStringArray) -> void:
+	if "--trailer" in args:
+		var tr = load("res://scripts/rpg/trailer.gd").new()
+		tr.main = self
+		add_child(tr)
+		await tr.run()
+		get_tree().quit()
+		return
 	var dir := ""
 	for a in args:
 		if a.begins_with("--tour="):

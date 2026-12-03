@@ -43,6 +43,7 @@ var hurt_vignette := 0.0
 var last_hp := -1.0
 var npc_tex: Texture2D
 var lamp_tex: Texture2D
+var cinematic := false
 
 
 func _ready() -> void:
@@ -577,7 +578,7 @@ func _action_button(c: Vector2, r: float, icon: String, label: String, usable: b
 
 
 func _draw_controls(p) -> void:
-	if p.dead or menu != "":
+	if p.dead or menu != "" or cinematic:
 		return
 	# joystick
 	if joy_id != -99:
